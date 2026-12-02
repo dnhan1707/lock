@@ -1,6 +1,6 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * App colors for light and dark mode, plus spacing and fonts.
+ * Learn more: https://docs.expo.dev/guides/color-schemes/
  */
 
 import '@/global.css';
@@ -9,18 +9,28 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#14121A',
+    textSecondary: '#5E5A6B',
+    background: '#FFFFFF',
+    backgroundElement: '#F3F1F7',
+    backgroundSelected: '#E6E2EF',
+    border: '#D9D4E4',
+    tint: '#6B3FD9',
+    onTint: '#FFFFFF',
+    danger: '#C62D45',
+    success: '#1F8A5B',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F5F3FA',
+    textSecondary: '#ABA6B8',
+    background: '#0E0C12',
+    backgroundElement: '#1C1923',
+    backgroundSelected: '#2A2633',
+    border: '#3A3545',
+    tint: '#A483F5',
+    onTint: '#14121A',
+    danger: '#FF6B81',
+    success: '#4CC793',
   },
 } as const;
 
@@ -61,5 +71,10 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Radius = {
+  small: 8,
+  medium: 14,
+  large: 22,
+} as const;
+
+export const MaxContentWidth = 480;
