@@ -1,56 +1,83 @@
-# Welcome to your Expo app 👋
+# Project Lock: mobile app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo (SDK 58) + React Native + Expo Router. It talks to the FastAPI backend in `../project-lock-backend`.
 
-## Get started
+What the app does in Version 1: [versions/version1.md](../versions/version1.md). API contract: [technical-doc/api.md](../technical-doc/api.md).
 
-1. Install dependencies
+## Run it
+
+1. Start the backend (see its README): `docker compose up -d` in `project-lock-backend`. Check http://localhost:8000/health.
+2. Install and start the app:
 
    ```bash
    npm install
-   ```
-
-2. Start the app
-
-   ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+   Then press `w` (web), `a` (Android emulator) or `i` (iOS simulator), or scan the QR code with Expo Go.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+3. **Where the app looks for the backend.** By default `localhost:8000` (iOS simulator, web) or `10.0.2.2:8000` (Android emulator). On a **real phone**, set your computer's LAN IP in `.env` (see `.env.example`), then restart `npx expo start`:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   ```
+   EXPO_PUBLIC_API_URL=http://192.168.1.20:8000
+   ```
 
-## Get a fresh project
-
-When you're ready, run:
+## Checks
 
 ```bash
-npm run reset-project
+npm run typecheck   # TypeScript
+npm run lint        # ESLint
+npm test            # Jest (no backend or phone needed)
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Run all three before opening a pull request.
 
-### Other setup steps
+## When the backend API changes
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Types for every request and response are generated from the backend, so the app cannot silently drift from it:
 
-## Learn more
+```bash
+npm run api:types   # with the backend running; rewrites src/api/schema.d.ts
+npm run typecheck   # shows every place the change breaks
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Never edit `src/api/schema.d.ts` by hand.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## How the code is organized
 
-## Join the community
+```
+src/
+├── app/                  # screens (Expo Router: every file is a route)
+│   ├── _layout.tsx       # providers + which screens exist when signed in / out
+│   ├── (auth)/           # welcome, sign-in, sign-up (only when signed out)
+│   ├── (app)/            # the app (only when signed in): home = Single or Locked
+│   ├── invite/[token].tsx  # opened from an invite link; works signed in or out
+│   └── +native-intent.tsx  # normalizes incoming links (projectlock://invite/<token>)
+├── api/
+│   ├── client.ts         # fetch wrapper: token header, errors, refresh-once-and-retry
+│   ├── endpoints.ts      # one function per endpoint
+│   ├── types.ts          # friendly names for the generated types
+│   └── schema.d.ts       # GENERATED from the backend (npm run api:types)
+├── auth/
+│   ├── auth-context.tsx  # signed in or out; signIn / signUp / signOut
+│   └── token-storage.ts  # keychain on phones (token-storage.web.ts: localStorage on web)
+├── components/ui/        # Screen, Button, TextField, Notice, Card
+├── components/home/      # SingleHome (invite + waiting), LockedHome
+├── hooks/                # useMe (GET /me), use-invites (invite queries/actions), theme hooks
+├── invites/              # invite link parsing; the invite remembered across sign-in
+├── lib/                  # small helpers (API errors to form errors, time labels)
+└── constants/theme.ts    # colors, spacing
+__tests__/
+├── support/              # fake backend (fake-api.ts), in-memory token storage, setup
+├── api/                  # API client tests
+└── screens/              # the real app rendered with a fake backend
+```
 
-Join our community of developers creating universal apps.
+### Things worth knowing
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Login sessions.** The access token lasts 15 minutes. When a request gets `401 INVALID_TOKEN`, `client.ts` refreshes once and retries. Requests that expire together share one refresh, because sending the same refresh token twice makes the backend log the user out everywhere (it looks like theft).
+- **Screens per login state.** `_layout.tsx` uses `Stack.Protected`: while signed out the app screens do not exist, and vice versa. Navigating to a missing screen redirects.
+- **Server data** (`/me`, invites) is fetched and cached with TanStack Query. Errors from the server are `ApiError` with the backend's stable `code` (for example `PHONE_TAKEN`). Screens switch on the code, never on the message text.
+- **Invite links.** A link opened while logged out is remembered in memory (`src/invites/pending-invite.ts`); after sign in or sign up, home sends the user back to the invite. While an invite is pending, home asks `GET /invites/current` every 3 seconds and stops once it is answered.
+- **Share link** only exists on the device that created the invite (the server stores a hash of the token). After an app restart the waiting screen offers "Get a new link" instead.
+- **Web** is for development convenience. Tokens are in `localStorage` there; on phones they are in the encrypted keychain.

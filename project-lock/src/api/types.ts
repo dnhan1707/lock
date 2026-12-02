@@ -1,0 +1,23 @@
+/**
+ * Friendly names for the API shapes. They come from schema.d.ts, which is generated from the backend:
+ *   npm run api:types   (with the backend running)
+ * Never edit schema.d.ts by hand. If the backend changes, regenerate it and let TypeScript show what broke.
+ */
+import type { components } from './schema';
+
+type Schemas = components['schemas'];
+
+export type TokenResponse = Schemas['TokenResponse'];
+export type SignupRequest = Schemas['SignupRequest'];
+export type LoginRequest = Schemas['LoginRequest'];
+export type MeResponse = Schemas['MeResponse'];
+export type LockInfo = Schemas['LockInfo'];
+export type UserSummary = Schemas['UserSummary'];
+export type InviteCreatedResponse = Schemas['InviteCreatedResponse'];
+export type CurrentInviteResponse = Schemas['CurrentInviteResponse'];
+export type MyInvite = Schemas['MyInvite'];
+export type InviteViewResponse = Schemas['InviteViewResponse'];
+export type InviteStatus = MyInvite['status'];
+
+/** The error body every backend error uses. */
+export type ErrorBody = { code: string; message: string; details?: unknown };
