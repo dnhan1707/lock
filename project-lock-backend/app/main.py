@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.router import api_router
+from app.core.errors import register_error_handlers
 from app.db.session import engine
 
 
@@ -14,4 +15,5 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Project Lock API", lifespan=lifespan)
+register_error_handlers(app)
 app.include_router(api_router)
