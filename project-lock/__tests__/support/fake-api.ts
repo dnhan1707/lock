@@ -50,7 +50,7 @@ export function fakeApi(initialRoutes: Record<string, Route> = {}) {
       text: async () => text,
     } as Response;
   });
-  global.fetch = fetchMock as unknown as typeof fetch;
+  globalThis.fetch = fetchMock as unknown as typeof fetch;
 
   return {
     /** Add or replace routes mid-test. */
