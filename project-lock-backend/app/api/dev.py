@@ -1,0 +1,23 @@
+"""Development-only helpers. Every route here answers 404 when APP_ENV=production."""
+
+from fastapi import APIRouter, Depends, status
+
+from app.api.deps import CurrentUser, DbSession
+from app.core.config import settings
+from app.core.errors import AppError
+from app.services import locks as lock_service
+
+
+def _refuse_in_production() -> None:
+    # Checked on every request (not at startup), so it also holds if settings change at runtime.
+    if settings.app_env == "production":
+        raise AppError(404, "NOT_FOUND", "Not Found")
+
+
+router = APIRouter(prefix="/dev", tags=["dev"], dependencies=[Depends(_refuse_in_production)])
+
+
+@router.post("/unlock", status_code=status.HTTP_204_NO_CONTENT)
+async def unlock(user: CurrentUser, db: DbSession) -> None:
+    """End your current lock so the invite flow can be tested again. v1 has no real breakup yet."""
+    await lock_service.unlock(db, user.id)

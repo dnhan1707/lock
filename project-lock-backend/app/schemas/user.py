@@ -4,10 +4,15 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
-class PartnerInfo(BaseModel):
+class UserSummary(BaseModel):
+    """The public part of another user: what a partner or invite sender sees."""
+
     id: uuid.UUID
     first_name: str
     last_name: str
+
+
+PartnerInfo = UserSummary
 
 
 class LockInfo(BaseModel):
