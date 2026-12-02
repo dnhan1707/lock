@@ -57,6 +57,8 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'signedOut'} redirectTo="/">
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      {/* Reachable signed in or out: it handles both (it remembers the link across sign-in). */}
+      <Stack.Screen name="invite/[token]" />
     </Stack>
   );
 }

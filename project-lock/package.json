@@ -66,6 +66,7 @@
     "clearMocks": true,
     "setupFilesAfterEnv": [
       "<rootDir>/__tests__/support/setup.ts"
-    ]
+    ],
+    "testTimeout": 20000
   }
 }

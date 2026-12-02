@@ -1,0 +1,146 @@
+/**
+ * Opened from an invite link (projectlock://invite/<token>). This route is reachable whether or not you
+ * are logged in: logged out, it remembers the token and sends you to sign in first (version1.md, step 4).
+ */
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { isApiError } from '@/api/client';
+import type { InviteViewResponse, UserSummary } from '@/api/types';
+import { useAuth } from '@/auth/auth-context';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
+import { Screen } from '@/components/ui/screen';
+import { Spacing } from '@/constants/theme';
+import { useAcceptInvite, useDeclineInvite, useInviteView } from '@/hooks/use-invites';
+import { useTheme } from '@/hooks/use-theme';
+import { setPendingInvite } from '@/invites/pending-invite';
+
+export default function InviteRoute() {
+  const { token } = useLocalSearchParams<{ token: string }>();
+  const { status } = useAuth();
+
+  useEffect(() => {
+    if (status === 'signedOut') {
+      setPendingInvite(token);
+      router.replace('/welcome');
+    }
+  }, [status, token]);
+
+  if (status !== 'signedIn') return null;
+  return <InviteScreen token={token} />;
+}
+
+const goHome = () => router.replace('/');
+
+function InviteScreen({ token }: { token: string }) {
+  const theme = useTheme();
+  const view = useInviteView(token);
+  const accept = useAcceptInvite(token);
+  const decline = useDeclineInvite(token);
+  const [confirming, setConfirming] = useState(false);
+
+  if (view.isPending) {
+    return (
+      <Screen centered>
+        <Text style={{ color: theme.textSecondary }}>Loading invite…</Text>
+      </Screen>
+    );
+  }
+
+  if (view.isError) {
+    const notFound = isApiError(view.error, 'INVITE_NOT_FOUND');
+    return (
+      <Screen centered footer={<Button title="Go home" variant="secondary" onPress={goHome} />}>
+        <Notice message={notFound ? 'This invite link is not valid.' : view.error.message} />
+        {notFound ? null : <Button title="Try again" variant="secondary" onPress={() => view.refetch()} />}
+      </Screen>
+    );
+  }
+
+  const invite = view.data;
+  const sender = invite.sender;
+
+  // Accepting raced with something else and the server says we are already locked.
+  if (isApiError(accept.error, 'ALREADY_LOCKED')) {
+    const partner = (accept.error.details as { partner?: UserSummary } | null)?.partner;
+    return (
+      <Outcome
+        title={partner ? `You're already locked with ${partner.first_name}.` : "You're already locked."}
+      />
+    );
+  }
+
+  if (decline.isSuccess) {
+    return <Outcome title={`You declined ${sender.first_name}'s invite.`} />;
+  }
+
+  if (!invite.can_accept) {
+    return <Outcome title={cannotAcceptMessage(invite)} />;
+  }
+
+  return (
+    <Screen centered>
+      <Card>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+          {sender.first_name} {sender.last_name} wants to lock in with you.
+        </Text>
+
+        {accept.isError || decline.isError ? (
+          <Notice message={(accept.error ?? decline.error)?.message ?? ''} />
+        ) : null}
+
+        {confirming ? (
+          <View style={styles.actions}>
+            <Text style={[styles.warning, { color: theme.text }]}>
+              Locking is permanent. You can only be locked with one person. Are you sure?
+            </Text>
+            <Button title="Yes, lock in" loading={accept.isPending} onPress={() => accept.mutate(undefined, { onSuccess: goHome })} />
+            <Button title="Go back" variant="secondary" disabled={accept.isPending} onPress={() => setConfirming(false)} />
+          </View>
+        ) : (
+          <View style={styles.actions}>
+            <Button title="Accept" onPress={() => setConfirming(true)} />
+            <Button title="Decline" variant="secondary" loading={decline.isPending} onPress={() => decline.mutate()} />
+          </View>
+        )}
+      </Card>
+    </Screen>
+  );
+}
+
+function cannotAcceptMessage(invite: InviteViewResponse): string {
+  const name = invite.sender.first_name;
+  switch (invite.reason) {
+    case 'own_invite':
+      return 'This is your invite. Send it to the person you want to lock in with.';
+    case 'you_are_locked':
+      return "You're already locked.";
+    case 'expired':
+      return `This invite has expired. Ask ${name} to send a new one.`;
+    case 'sender_is_locked':
+      return 'This invite is no longer available.';
+    case 'closed':
+    default:
+      return 'This invite is no longer valid.';
+  }
+}
+
+function Outcome({ title }: { title: string }) {
+  const theme = useTheme();
+  return (
+    <Screen centered footer={<Button title="Go home" onPress={goHome} />}>
+      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+        {title}
+      </Text>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: 26, fontWeight: 700, lineHeight: 34 },
+  actions: { gap: Spacing.two },
+  warning: { fontSize: 17, lineHeight: 24 },
+});

@@ -2,12 +2,15 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { usePendingInvite } from '@/invites/pending-invite';
 
 export default function WelcomeScreen() {
   const theme = useTheme();
+  const pendingInvite = usePendingInvite();
   return (
     <Screen
       centered
@@ -29,6 +32,9 @@ export default function WelcomeScreen() {
           Lock in with your person. One partner, for real.
         </Text>
       </View>
+      {pendingInvite ? (
+        <Notice tone="info" message="Someone invited you to lock in. Sign in or create an account to answer." />
+      ) : null}
     </Screen>
   );
 }
