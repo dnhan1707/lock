@@ -17,7 +17,11 @@ from tests.conftest import SignupFn, bearer
 
 async def _lock(db: AsyncSession, user_a: uuid.UUID, user_b: uuid.UUID, *, active: bool = True) -> Relationship:
     """Create a lock directly in the database (the invite endpoints do not exist yet)."""
-    rel = Relationship(status="active" if active else "ended", ended_at=None if active else datetime.now(UTC))
+    rel = Relationship(
+        status="active" if active else "ended",
+        ended_at=None if active else datetime.now(UTC),
+        end_reason=None if active else "solo",
+    )
     db.add(rel)
     await db.flush()
     db.add_all(
@@ -35,10 +39,12 @@ async def test_me_single(client: httpx.AsyncClient, signup: SignupFn) -> None:
     resp = await client.get("/me", headers=bearer(tokens["access_token"]))
     assert resp.status_code == 200
     body = resp.json()
-    assert set(body) == {"id", "phone", "first_name", "last_name", "created_at", "lock"}  # no password_hash
+    # No password_hash.
+    assert set(body) == {"id", "phone", "first_name", "last_name", "created_at", "lock", "lock_ended_notice", "deletion"}
     assert body["phone"] == "+14155550100"
     assert (body["first_name"], body["last_name"]) == ("Alice", "Nguyen")
     assert body["lock"] is None
+    assert body["lock_ended_notice"] is None
 
 
 async def test_me_locked_shows_the_same_lock_to_both(

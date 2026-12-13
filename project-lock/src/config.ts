@@ -30,5 +30,5 @@ export const API_URL = resolveApiUrl({
   platform: Platform.OS,
 });
 
-/** How often the waiting screen asks the server whether the invite was answered (v1 has no push). */
+/** How often the app asks the server whether something changed: an invite answered, a lock ended (no push yet). */
 export const INVITE_POLL_MS = 3000;

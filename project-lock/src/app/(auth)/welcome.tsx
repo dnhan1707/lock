@@ -6,11 +6,11 @@ import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { usePendingInvite } from '@/invites/pending-invite';
+import { usePendingLink } from '@/links/pending-link';
 
 export default function WelcomeScreen() {
   const theme = useTheme();
-  const pendingInvite = usePendingInvite();
+  const pendingLink = usePendingLink();
   return (
     <Screen
       centered
@@ -32,8 +32,15 @@ export default function WelcomeScreen() {
           Lock in with your person. One partner, for real.
         </Text>
       </View>
-      {pendingInvite ? (
-        <Notice tone="info" message="Someone invited you to lock in. Sign in or create an account to answer." />
+      {pendingLink ? (
+        <Notice
+          tone="info"
+          message={
+            pendingLink.kind === 'invite'
+              ? 'Someone invited you to lock in. Sign in or create an account to answer.'
+              : "Sign in to answer your partner's request."
+          }
+        />
       ) : null}
     </Screen>
   );

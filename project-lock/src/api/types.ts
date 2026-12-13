@@ -18,6 +18,13 @@ export type CurrentInviteResponse = Schemas['CurrentInviteResponse'];
 export type MyInvite = Schemas['MyInvite'];
 export type InviteViewResponse = Schemas['InviteViewResponse'];
 export type InviteStatus = MyInvite['status'];
+export type HistoryEntry = Schemas['HistoryEntry'];
+export type HistoryResponse = Schemas['HistoryResponse'];
+export type BreakupRequestCreated = Schemas['BreakupRequestCreated'];
+export type MyBreakupRequest = Schemas['MyBreakupRequest'];
+export type CurrentBreakupRequestResponse = Schemas['CurrentBreakupRequestResponse'];
+export type BreakupViewResponse = Schemas['BreakupViewResponse'];
+export type DeletionInfo = Schemas['DeletionInfo'];
 
 /** The error body every backend error uses. */
 export type ErrorBody = { code: string; message: string; details?: unknown };
