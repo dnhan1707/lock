@@ -37,7 +37,14 @@ Every error, from any route, has this shape:
 | `OWN_INVITE` | 409 | You tried to accept or decline your own invite. |
 | `ALREADY_LOCKED` | 409 | You are already locked. `details.partner` says with whom, so the app can show the Locked screen. |
 | `NO_PENDING_INVITE` | 409 | Cancel was called with no open invite. |
-| `NOT_LOCKED` | 409 | `/dev/unlock` was called by someone who is single. |
+| `NOT_LOCKED` | 409 | You are single, so there is no lock to end or ask about. Also returned to the slower of two simultaneous "end lock" calls. |
+| `NO_PENDING_BREAKUP_REQUEST` | 409 | Cancel was called with no open "end together" request of yours. |
+| `BREAKUP_LINK_NOT_FOUND` | 404 | No breakup link has this token. |
+| `BREAKUP_NOT_FOR_YOU` | 403 | Only the partner in that lock can answer a breakup link. |
+| `OWN_BREAKUP_LINK` | 409 | You tried to agree to or decline your own breakup link. |
+| `LOCK_ALREADY_ENDED` | 409 | The lock this breakup link belongs to has already ended. |
+| `BREAKUP_LINK_EXPIRED` | 410 | The breakup link is past its 24 hours. |
+| `BREAKUP_LINK_CLOSED` | 409 | The breakup link was declined, cancelled, or replaced. |
 | `NOT_FOUND`, `METHOD_NOT_ALLOWED`, ... | 4xx | Framework errors use the HTTP status name as the code. |
 
 # API lists
@@ -252,7 +259,7 @@ Errors: `404 INVITE_NOT_FOUND`, `409 OWN_INVITE`, `410 INVITE_EXPIRED`, `409 INV
 
 ### `POST /dev/unlock` (development only)
 
-End your current lock so the flow can be tested again. Both people become single; the old lock stays in the database as history. Answers `404 NOT_FOUND` when `APP_ENV=production`.
+Same as `POST /lock/end` (Version 2), kept for scripts and tests. Answers `404 NOT_FOUND` when `APP_ENV=production`.
 
 Response `204`, no body. Errors: `409 NOT_LOCKED`.
 
@@ -262,3 +269,128 @@ Returned by signup, login, and refresh:
 ```json
 { "access_token": "eyJ...", "refresh_token": "Xk3...", "token_type": "bearer", "expires_in": 900 }
 ```
+
+## Version 2
+
+Spec: [versions/version2.md](../versions/version2.md). Ending a lock, the "your lock ended" notice, and history.
+
+| Method | Path | Auth | Status |
+| --- | --- | --- | --- |
+| POST | `/lock/end` | yes | Done |
+| POST | `/lock/breakup-requests` | yes | Done |
+| GET | `/lock/breakup-requests/current` | yes | Done |
+| POST | `/lock/breakup-requests/current/cancel` | yes | Done |
+| GET | `/breakups/{token}` | yes | Done |
+| POST | `/breakups/{token}/agree` | yes | Done |
+| POST | `/breakups/{token}/decline` | yes | Done |
+| GET | `/me/history` | yes | Done |
+| POST | `/me/lock-ended-notice/dismiss` | yes | Done |
+| | Account deletion | | Next |
+
+### History entry
+
+Several endpoints return one lock as seen by **one** of its two people:
+```json
+{
+  "relationship_id": "bedeb54f-...",
+  "partner": { "id": "6f4ae0ca-...", "first_name": "Bob", "last_name": "Tran" },
+  "locked_at": "2026-11-28T19:29:01Z",
+  "ended_at": "2026-12-13T10:00:00Z",
+  "ended_by": "me"
+}
+```
+- `ended_by`: `me` ("You ended the lock with Bob."), `partner` ("Bob ended the lock with you."), `both` ("You and Bob ended the lock together."), or `null` while the lock is active.
+- `partner` is `null` if their account was deleted ("a deleted account").
+
+### `GET /me` (Version 2 addition)
+
+Adds `lock_ended_notice`: a history entry for a lock that ended and that you have **not been shown yet**, or `null`. The person who ended it never gets one; the other person does. The app shows it once ("Alice ended your lock."), then calls `POST /me/lock-ended-notice/dismiss`.
+
+### `POST /me/lock-ended-notice/dismiss`
+
+Body: `{ "relationship_id": "bedeb54f-..." }`. Marks that notice (and any older unseen one) as shown. Repeating it does nothing. Response `204`.
+
+### `GET /me/history`
+
+`{ "entries": [ <history entry>, ... ] }`, newest first. The active lock, if any, is first with `ended_at` and `ended_by` null. Only your own history; there is no way to read someone else's in v2.
+
+### `POST /lock/end`
+
+End your lock now, alone. Your partner is not asked. Any open "end together" link on the lock stops working (`superseded`). Response `200`: the history entry (`ended_by: "me"`).
+
+If both people call this at the same moment, one wins (`200`) and the other gets `409 NOT_LOCKED`; the loser then sees the winner's breakup as their `lock_ended_notice`.
+
+Errors: `409 NOT_LOCKED`.
+
+### Ending together: how the flow fits together
+
+1. Alice calls `POST /lock/breakup-requests` and shares the `link` (`projectlock://breakup/<token>`) with Bob.
+2. Both apps poll `GET /lock/breakup-requests/current` to show the request's state on the Locked screen.
+3. Bob opens the link: `GET /breakups/{token}`, then `POST /breakups/{token}/agree` or `/decline`.
+4. On agree, the lock ends for both (`ended_by: "both"`). Alice learns it from `lock_ended_notice`.
+
+### `POST /lock/breakup-requests`
+
+Create an "end it together" link. One open request per lock: a new one (from either person) cancels the previous one. Expires after 24 hours.
+
+Response `201`:
+```json
+{
+  "id": "…",
+  "token": "Xk3…",
+  "link": "projectlock://breakup/Xk3…",
+  "status": "pending",
+  "expires_at": "2026-12-14T10:00:00Z",
+  "created_at": "2026-12-13T10:00:00Z"
+}
+```
+The `token` is returned **only here**. `link` is the `BREAKUP_LINK_BASE` setting plus the token (local Docker development: `http://localhost:8081/breakup/`).
+
+Errors: `409 NOT_LOCKED`.
+
+### `GET /lock/breakup-requests/current`
+
+The latest request on your **current** lock, from you or your partner, whatever its status:
+```json
+{ "request": { "id": "…", "status": "declined", "created_by_me": true, "expires_at": "…", "created_at": "…", "resolved_at": "…" } }
+```
+`request` is `null` when you are single or nobody has asked. `status` is one of `pending`, `expired` (computed), `agreed`, `declined`, `cancelled`, `superseded`.
+
+### `POST /lock/breakup-requests/current/cancel`
+
+Cancel your own open request. Response `200`: the request with `status: "cancelled"`. Errors: `409 NOT_LOCKED`, `409 NO_PENDING_BREAKUP_REQUEST`.
+
+### `GET /breakups/{token}`
+
+What the person who opened a breakup link sees:
+```json
+{
+  "status": "pending",
+  "sender": { "id": "…", "first_name": "Alice", "last_name": "Nguyen" },
+  "expires_at": "…",
+  "can_agree": true,
+  "reason": null
+}
+```
+When `can_agree` is false, `reason` says why, checked in this order:
+
+| `reason` | Screen message |
+| --- | --- |
+| `own_link` | "This is your link. Send it to your partner." |
+| `not_for_you` | "This link isn't for you." |
+| `lock_ended` | "This lock has already ended." |
+| `expired` | "This link has expired." |
+| `closed` | "This link is no longer valid." |
+
+Errors: `404 BREAKUP_LINK_NOT_FOUND`.
+
+### `POST /breakups/{token}/agree`
+
+End the lock together. Response `200`: the history entry (`ended_by: "both"`). Safe to repeat: agreeing again returns the same entry.
+
+Errors: `404 BREAKUP_LINK_NOT_FOUND`, `403 BREAKUP_NOT_FOR_YOU`, `409 OWN_BREAKUP_LINK`, `409 LOCK_ALREADY_ENDED`, `410 BREAKUP_LINK_EXPIRED`, `409 BREAKUP_LINK_CLOSED`.
+
+### `POST /breakups/{token}/decline`
+
+Say no; the lock continues and the asker sees `declined`. Response `200`: `{ "status": "declined" }`. Same errors as agree.
+

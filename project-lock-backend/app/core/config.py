@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     invite_ttl_hours: int = 24
     # The token is appended to this to build the link A shares. Later: an https URL with a web fallback.
     invite_link_base: str = "projectlock://invite/"
+    breakup_link_base: str = "projectlock://breakup/"
 
     @model_validator(mode="after")
     def _refuse_weak_secret_in_production(self) -> "Settings":
