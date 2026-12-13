@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     # Used to read phone numbers typed without a "+country code" prefix.
     default_phone_region: str = "US"
 
+    # Browsers only let the web build of the app (another origin) call the API if it is listed here.
+    # Native iOS/Android apps are not affected. Override with CORS_ORIGINS='["https://..."]'.
+    cors_origins: list[str] = ["http://localhost:8081"]
+
     # Invites
     invite_ttl_hours: int = 24
     # The token is appended to this to build the link A shares. Later: an https URL with a web fallback.
