@@ -16,11 +16,9 @@ What the app does in Version 1: [versions/version1.md](../versions/version1.md).
 
    Then press `w` (web), `a` (Android emulator) or `i` (iOS simulator), or scan the QR code with Expo Go.
 
-3. **Where the app looks for the backend.** By default `localhost:8000` (iOS simulator, web) or `10.0.2.2:8000` (Android emulator). On a **real phone**, set your computer's LAN IP in `.env` (see `.env.example`), then restart `npx expo start`:
+3. **Where the app looks for the backend.** Nothing to set up. In development the app calls port 8000 on the computer it was loaded from, so a **real phone** works as long as it is on the **same Wi-Fi** as your computer. Web uses `localhost:8000`. To point at another backend, set `EXPO_PUBLIC_API_URL` in `.env` (see `.env.example`) and restart `npx expo start`.
 
-   ```
-   EXPO_PUBLIC_API_URL=http://192.168.1.20:8000
-   ```
+   If the phone says "Can't reach the server": check both devices are on the same Wi-Fi, and that Windows Firewall allows port 8000 (on a network marked *Public*, Windows blocks incoming connections by default).
 
 ## Checks
 
