@@ -1,0 +1,4 @@
+# Test and dev tools. Installed in the local Docker image (INSTALL_DEV=true in docker-compose.yml).
+pytest==9.2.0
+pytest-asyncio==1.5.0
+httpx==0.29.0

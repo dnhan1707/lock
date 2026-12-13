@@ -1,0 +1,117 @@
+"""Shared test setup.
+
+Tests run against a separate database, `<your db name>_test` (for example `lock_test`), on the same
+Postgres server. It is dropped and rebuilt from the Alembic migrations at the start of every run, and
+every table is emptied before each test that uses the database. Your development data is never touched.
+
+Override the database with TEST_DATABASE_URL if needed.
+"""
+
+import asyncio
+import os
+from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
+from typing import Any
+
+import asyncpg
+import pytest
+from sqlalchemy.engine import make_url
+
+# Point the app at the test database BEFORE anything imports app.db.session,
+# because the engine is created from settings.database_url at import time.
+from app.core.config import settings
+
+if settings.app_env == "production":
+    raise RuntimeError("Refusing to run tests with APP_ENV=production")
+
+_dev_url = make_url(settings.database_url)
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or _dev_url.set(
+    database=f"{_dev_url.database}_test"
+).render_as_string(hide_password=False)
+settings.database_url = TEST_DATABASE_URL
+
+import httpx  # noqa: E402
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
+
+from app.db.base import Base  # noqa: E402
+from app.db.session import SessionLocal, engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+PASSWORD = "correct horse battery"
+
+
+async def _recreate_database() -> None:
+    url = make_url(TEST_DATABASE_URL)
+    conn = await asyncpg.connect(
+        user=url.username, password=url.password, host=url.host, port=url.port or 5432, database="postgres"
+    )
+    try:
+        await conn.execute(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)')
+        await conn.execute(f'CREATE DATABASE "{url.database}"')
+    finally:
+        await conn.close()
+
+
+@pytest.fixture(scope="session")
+def test_database() -> None:
+    """Fresh test database built by the real migrations.
+
+    It also runs downgrade then upgrade again, so a broken downgrade() fails the run.
+    This fixture is sync on purpose: Alembic starts its own event loop with asyncio.run().
+    """
+    asyncio.run(_recreate_database())
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    command.upgrade(cfg, "head")
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")
+
+
+@pytest.fixture
+async def clean_db(test_database: None) -> None:
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"TRUNCATE {tables} CASCADE"))
+
+
+@pytest.fixture
+async def client(clean_db: None) -> AsyncIterator[httpx.AsyncClient]:
+    """Calls the app in-process (no server, no network), with an empty database."""
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+
+
+@pytest.fixture
+async def db(clean_db: None) -> AsyncIterator[AsyncSession]:
+    """A database session for setting up or checking rows directly."""
+    async with SessionLocal() as session:
+        yield session
+
+
+SignupFn = Callable[..., Awaitable[dict[str, Any]]]
+
+
+@pytest.fixture
+def signup(client: httpx.AsyncClient) -> SignupFn:
+    """Create a user through the API and return its token pair. Each call needs a different phone."""
+
+    async def _signup(
+        phone: str = "+1 415 555 0100", password: str = PASSWORD, first_name: str = "Alice", last_name: str = "A"
+    ) -> dict[str, Any]:
+        resp = await client.post(
+            "/auth/signup",
+            json={"phone": phone, "password": password, "first_name": first_name, "last_name": last_name},
+        )
+        assert resp.status_code == 201, resp.text
+        return resp.json()
+
+    return _signup
+
+
+def bearer(access_token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {access_token}"}

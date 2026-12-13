@@ -107,6 +107,20 @@ class UserSeeder(Seeder):
 
 Then add `UserSeeder` to `SEEDERS` in `seeds/seeders/__init__.py`.
 
+## Running tests
+
+```bash
+docker compose run --rm api pytest            # everything
+docker compose run --rm api pytest -q tests/api/test_login.py   # one file
+docker compose run --rm api pytest -k refresh  # tests whose name contains "refresh"
+```
+
+- Tests use a separate database, `lock_test`, on the same Postgres. It is dropped and rebuilt from the migrations at the start of every run (including a downgrade and upgrade, so a broken `downgrade()` fails the run). Your development data in `lock` is never touched.
+- Every table is emptied before each test that uses the database, so tests do not depend on each other.
+- Test tools live in `requirements-dev.txt`. They are installed in the Docker image because `docker-compose.yml` builds with `INSTALL_DEV=true`. If `pytest` is "not found", rebuild: `docker compose build`.
+- Layout: `tests/unit` (pure functions, no database), `tests/api` (endpoints, called in-process with `httpx`), `tests/concurrency` (requests fired at the same moment).
+- Shared fixtures are in `tests/conftest.py`: `client` (calls the API), `db` (a database session to set up or check rows), `signup` (creates a user and returns its tokens).
+
 ## Running without Docker (optional)
 
 Use this if you want to run Python directly on your machine. Python 3.13 is recommended.
@@ -130,11 +144,19 @@ Run these from `project-lock-backend/`. Local runs read `DATABASE_URL` from `.en
 project-lock-backend/
 ├── app/                      # FastAPI application
 │   ├── main.py               # app instance and lifespan hooks
-│   ├── api/                  # HTTP routes
+│   ├── api/                  # HTTP routes (thin: validate input, call a service)
 │   │   ├── router.py         # aggregates all routers; add new routers here
-│   │   └── health.py         # GET /health
+│   │   ├── deps.py           # shared dependencies: DbSession, CurrentUser
+│   │   ├── health.py         # GET /health
+│   │   ├── auth.py           # /auth/signup, /login, /refresh, /logout
+│   │   └── me.py             # GET /me
 │   ├── core/
-│   │   └── config.py         # settings loaded from environment / .env
+│   │   ├── config.py         # settings loaded from environment / .env
+│   │   ├── errors.py         # AppError and the {code, message, details} error format
+│   │   ├── security.py       # password hashing, JWT, opaque token hashing
+│   │   └── phone.py          # phone normalization to E.164
+│   ├── schemas/              # Pydantic request and response models
+│   ├── services/             # business logic, called by routes
 │   └── db/
 │       ├── base.py           # SQLAlchemy declarative Base
 │       ├── session.py        # async engine and get_db() dependency
@@ -148,7 +170,10 @@ project-lock-backend/
 │   └── seeders/              # one module per seeder; register in __init__.py
 ├── Dockerfile
 ├── docker-compose.yml
+├── tests/                    # pytest suite (see "Running tests")
 ├── requirements.txt          # pinned dependencies
+├── requirements-dev.txt      # test tools, installed in the dev image
+├── pytest.ini
 ├── alembic.ini
 ├── .env.example              # copy to .env
 └── README.md

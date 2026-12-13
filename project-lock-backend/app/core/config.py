@@ -1,3 +1,4 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,6 +8,21 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     database_url: str
+
+    # Auth
+    jwt_secret: str
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 30
+
+    # Used to read phone numbers typed without a "+country code" prefix.
+    default_phone_region: str = "US"
+
+    @model_validator(mode="after")
+    def _refuse_weak_secret_in_production(self) -> "Settings":
+        if self.app_env == "production" and (len(self.jwt_secret) < 32 or self.jwt_secret.startswith("dev-")):
+            raise ValueError("JWT_SECRET must be a strong random secret (32+ characters) in production")
+        return self
 
 
 settings = Settings()
