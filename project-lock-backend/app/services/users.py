@@ -7,7 +7,7 @@ from sqlalchemy.orm import aliased
 from app.db.models.relationship import Relationship, RelationshipMember
 from app.db.models.user import User
 from app.schemas.user import LockInfo, MeResponse, PartnerInfo
-from app.services import breakups
+from app.services import accounts, breakups
 
 
 async def get_lock(db: AsyncSession, user_id: uuid.UUID) -> LockInfo | None:
@@ -44,4 +44,5 @@ async def get_me(db: AsyncSession, user: User) -> MeResponse:
         created_at=user.created_at,
         lock=await get_lock(db, user.id),
         lock_ended_notice=await breakups.lock_ended_notice(db, user.id),
+        deletion=accounts.deletion_info(user),
     )

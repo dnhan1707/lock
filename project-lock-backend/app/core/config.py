@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     invite_link_base: str = "projectlock://invite/"
     breakup_link_base: str = "projectlock://breakup/"
 
+    # Account deletion: how long a scheduled deletion waits, and how often the API removes accounts
+    # whose time has come (0 turns the background clean-up off; run `python -m app.jobs.purge` instead).
+    account_deletion_days: int = 30
+    purge_interval_seconds: int = 3600
+
     @model_validator(mode="after")
     def _refuse_weak_secret_in_production(self) -> "Settings":
         if self.app_env == "production" and (len(self.jwt_secret) < 32 or self.jwt_secret.startswith("dev-")):

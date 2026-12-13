@@ -37,6 +37,11 @@ class HistoryEntry(BaseModel):
     ended_by: EndedBy | None = Field(description="Null while the lock is active.")
 
 
+class DeletionInfo(BaseModel):
+    requested_at: datetime
+    delete_after: datetime = Field(description="When the account and all its data are removed, unless cancelled.")
+
+
 class MeResponse(BaseModel):
     id: uuid.UUID
     phone: str
@@ -48,4 +53,7 @@ class MeResponse(BaseModel):
         default=None,
         description='A lock that ended and that you have not been shown yet ("Alice ended your lock."). '
         "Show it once, then POST /me/lock-ended-notice/dismiss.",
+    )
+    deletion: DeletionInfo | None = Field(
+        default=None, description="Set while the account is scheduled for deletion (DELETE /me/deletion cancels)."
     )

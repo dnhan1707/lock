@@ -178,9 +178,26 @@ Alone (`POST /lock/end`) or together (`POST /breakups/{token}/agree`), in one tr
 
 Both people's locks are taken first, so two breakups (or a breakup and an agree) on the same lock run one after the other: exactly one of them ends it.
 
-## Still to come in Version 2
+## `users`: deletion columns
 
-Account deletion: `users` columns for a scheduled deletion, and what happens to invites, requests and history rows when an account is removed.
+Migration `521d4ab7a4ad_v2_account_deletion`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `deletion_requested_at` | timestamptz, null | When the user asked to delete their account. |
+| `delete_after` | timestamptz, null, indexed | When the account is removed: `deletion_requested_at` + 30 days. Null = not scheduled. |
+
+Constraint: `CHECK ((deletion_requested_at IS NULL) = (delete_after IS NULL))`.
+
+## Removing an account
+
+`DELETE /me`, or the background clean-up for every user with `delete_after <= now()`, in one transaction per account:
+1. Lock the user's row and, if locked, their partner's (sorted by `id`, same rule as everywhere). Re-check under the locks: skip if the deletion was cancelled or the account is already gone.
+2. If the user is locked, end the lock as a breakup by them (see "Ending a lock").
+3. Delete their `refresh_tokens`, every `invites` row they sent or answered, and the `breakup_requests` they sent.
+4. Set `relationships.ended_by` to null where it was them (their ex still sees "ended the lock with you", without a name).
+5. Delete their `relationship_members` rows. Delete any `relationships` row with no members left (and its invites and breakup requests).
+6. Delete the `users` row. The phone number is free again.
 
 ## Not in v1 (comes later)
 

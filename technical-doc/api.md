@@ -45,6 +45,8 @@ Every error, from any route, has this shape:
 | `LOCK_ALREADY_ENDED` | 409 | The lock this breakup link belongs to has already ended. |
 | `BREAKUP_LINK_EXPIRED` | 410 | The breakup link is past its 24 hours. |
 | `BREAKUP_LINK_CLOSED` | 409 | The breakup link was declined, cancelled, or replaced. |
+| `DELETION_PENDING` | 409 | Your account is scheduled for deletion, so you can't send or accept invites. Cancel the deletion first. |
+| `NO_DELETION_PENDING` | 409 | Cancel deletion was called but nothing is scheduled. |
 | `NOT_FOUND`, `METHOD_NOT_ALLOWED`, ... | 4xx | Framework errors use the HTTP status name as the code. |
 
 # API lists
@@ -285,7 +287,9 @@ Spec: [versions/version2.md](../versions/version2.md). Ending a lock, the "your 
 | POST | `/breakups/{token}/decline` | yes | Done |
 | GET | `/me/history` | yes | Done |
 | POST | `/me/lock-ended-notice/dismiss` | yes | Done |
-| | Account deletion | | Next |
+| POST | `/me/deletion` | yes | Done |
+| DELETE | `/me/deletion` | yes | Done |
+| DELETE | `/me` | yes | Done |
 
 ### History entry
 
@@ -393,4 +397,36 @@ Errors: `404 BREAKUP_LINK_NOT_FOUND`, `403 BREAKUP_NOT_FOR_YOU`, `409 OWN_BREAKU
 ### `POST /breakups/{token}/decline`
 
 Say no; the lock continues and the asker sees `declined`. Response `200`: `{ "status": "declined" }`. Same errors as agree.
+
+### Account deletion: how it fits together
+
+- `POST /me/deletion` schedules removal in 30 days. The user can still log in; `GET /me` returns `deletion` so the app shows "Your account will be deleted on …" with **Cancel deletion** (`DELETE /me/deletion`).
+- `DELETE /me` removes everything right away ("Remove now"; free in v2, paid later).
+- At the scheduled time the API removes the account by itself (a background task every `PURGE_INTERVAL_SECONDS`, default 1 hour; or by hand: `docker compose run --rm api python -m app.jobs.purge`).
+
+**What removal deletes:** the user, their sessions, every invite they sent or answered, their breakup requests, and their side of every lock. Their ex keeps their own history entry, which now has `partner: null` ("a deleted account"). A lock whose two people are both deleted is removed entirely. The phone number can sign up again as a new account with an empty history.
+
+### `GET /me` (deletion)
+
+`deletion` is `null`, or while scheduled:
+```json
+"deletion": { "requested_at": "2026-12-13T10:00:00Z", "delete_after": "2027-01-12T10:00:00Z" }
+```
+
+### `POST /me/deletion`
+
+Schedule deletion. In the same transaction:
+- If you are locked, the lock ends **as a breakup by you** (your partner gets "Alice ended your lock.").
+- Your open invite is cancelled.
+- From now until you cancel, you can't send or accept invites (`409 DELETION_PENDING`; `GET /invites/{token}` reports `reason: "deletion_pending"`).
+
+Response `200`: `{ "requested_at": "…", "delete_after": "…" }`. Calling it again keeps the original date.
+
+### `DELETE /me/deletion`
+
+Cancel the scheduled deletion. The account stays exactly as it is (an ended lock is not restored). Response `204`. Errors: `409 NO_DELETION_PENDING`.
+
+### `DELETE /me`
+
+Remove the account and all its data now, whether or not a deletion is scheduled. Ends the lock first if there is one. Response `204`; afterwards the access token and refresh token no longer work (`401`).
 

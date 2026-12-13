@@ -94,7 +94,7 @@ async def _entry(db: AsyncSession, relationship: Relationship, viewer_id: uuid.U
     )
 
 
-async def _active_lock(db: AsyncSession, user_id: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID] | None:
+async def active_lock(db: AsyncSession, user_id: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID] | None:
     """(relationship id, partner id) of the user's active lock, or None."""
     me = aliased(RelationshipMember)
     other = aliased(RelationshipMember)
@@ -114,11 +114,11 @@ async def _lock_couple(db: AsyncSession, user_id: uuid.UUID) -> tuple[uuid.UUID,
     The partner is learned before taking the locks, so the lock is read again afterwards: if it ended
     in between (the partner ended it at the same moment), this raises NOT_LOCKED.
     """
-    found = await _active_lock(db, user_id)
+    found = await active_lock(db, user_id)
     if found is None:
         raise _not_locked()
     await lock_users(db, user_id, found[1])
-    if await _active_lock(db, user_id) != found:
+    if await active_lock(db, user_id) != found:
         raise _not_locked()
     return found
 
@@ -264,7 +264,7 @@ async def create_breakup_request(db: AsyncSession, user: User) -> BreakupRequest
 
 
 async def current_breakup_request(db: AsyncSession, user: User) -> CurrentBreakupRequestResponse:
-    found = await _active_lock(db, user.id)
+    found = await active_lock(db, user.id)
     if found is None:
         return CurrentBreakupRequestResponse(request=None)
     request = await db.scalar(
