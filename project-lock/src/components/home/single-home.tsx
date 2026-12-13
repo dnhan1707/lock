@@ -7,7 +7,6 @@ import { Notice } from '@/components/ui/notice';
 import { Spacing } from '@/constants/theme';
 import { useCancelInvite, useCreatedInvite, useCreateInvite, useCurrentInvite } from '@/hooks/use-invites';
 import { useTheme } from '@/hooks/use-theme';
-import { invitePath } from '@/invites/invite-link';
 import { timeLeftLabel, useNow } from '@/lib/time';
 
 /** Home while single: start an invite, wait for an answer, or see what happened to the last one. */
@@ -78,11 +77,6 @@ function Waiting({ invite }: { invite: MyInvite }) {
           <Text selectable testID="invite-link" style={[styles.link, { color: theme.text }]}>
             {link}
           </Text>
-          {__DEV__ && Platform.OS === 'web' && created ? (
-            <Text selectable style={[styles.devHint, { color: theme.textSecondary }]}>
-              Dev: open {invitePath(created.token)} in another browser to answer it.
-            </Text>
-          ) : null}
           <Button title="Share link" onPress={share} />
         </>
       ) : (
@@ -106,5 +100,4 @@ const styles = StyleSheet.create({
   body: { fontSize: 17, lineHeight: 24 },
   cardTitle: { fontSize: 20, fontWeight: 700 },
   link: { fontSize: 14, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
-  devHint: { fontSize: 13 },
 });

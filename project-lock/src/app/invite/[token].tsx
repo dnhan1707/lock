@@ -15,6 +15,7 @@ import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { Spacing } from '@/constants/theme';
 import { useAcceptInvite, useDeclineInvite, useInviteView } from '@/hooks/use-invites';
+import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
 import { setPendingInvite } from '@/invites/pending-invite';
 
@@ -40,6 +41,7 @@ function InviteScreen({ token }: { token: string }) {
   const view = useInviteView(token);
   const accept = useAcceptInvite(token);
   const decline = useDeclineInvite(token);
+  const me = useMe();
   const [confirming, setConfirming] = useState(false);
 
   if (view.isPending) {
@@ -66,15 +68,15 @@ function InviteScreen({ token }: { token: string }) {
   // Accepting raced with something else and the server says we are already locked.
   if (isApiError(accept.error, 'ALREADY_LOCKED')) {
     const partner = (accept.error.details as { partner?: UserSummary } | null)?.partner;
-    return (
-      <Outcome
-        title={partner ? `You're already locked with ${partner.first_name}.` : "You're already locked."}
-      />
-    );
+    return <Outcome title={alreadyLockedMessage(partner)} locked />;
   }
 
   if (decline.isSuccess) {
     return <Outcome title={`You declined ${sender.first_name}'s invite.`} />;
+  }
+
+  if (!invite.can_accept && invite.reason === 'you_are_locked') {
+    return <Outcome title={alreadyLockedMessage(me.data?.lock?.partner)} locked />;
   }
 
   if (!invite.can_accept) {
@@ -111,13 +113,15 @@ function InviteScreen({ token }: { token: string }) {
   );
 }
 
+function alreadyLockedMessage(partner: UserSummary | undefined): string {
+  return partner ? `You're already locked with ${partner.first_name}.` : "You're already locked.";
+}
+
 function cannotAcceptMessage(invite: InviteViewResponse): string {
   const name = invite.sender.first_name;
   switch (invite.reason) {
     case 'own_invite':
       return 'This is your invite. Send it to the person you want to lock in with.';
-    case 'you_are_locked':
-      return "You're already locked.";
     case 'expired':
       return `This invite has expired. Ask ${name} to send a new one.`;
     case 'sender_is_locked':
@@ -128,10 +132,11 @@ function cannotAcceptMessage(invite: InviteViewResponse): string {
   }
 }
 
-function Outcome({ title }: { title: string }) {
+/** A final message. `locked`: you are locked, so the way out leads to your Locked screen. */
+function Outcome({ title, locked = false }: { title: string; locked?: boolean }) {
   const theme = useTheme();
   return (
-    <Screen centered footer={<Button title="Go home" onPress={goHome} />}>
+    <Screen centered footer={<Button title={locked ? 'See your lock' : 'Go home'} onPress={goHome} />}>
       <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
         {title}
       </Text>

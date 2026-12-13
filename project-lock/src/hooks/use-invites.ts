@@ -89,7 +89,11 @@ export function useAcceptInvite(token: string) {
       queryClient.setQueryData<MeResponse>(ME_KEY, (me) => (me ? { ...me, lock } : me));
       await refreshLockState(queryClient);
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: inviteViewKey(token) }),
+    onError: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: inviteViewKey(token) }),
+        refreshLockState(queryClient), // ALREADY_LOCKED: home must show the Locked screen
+      ]),
   });
 }
 

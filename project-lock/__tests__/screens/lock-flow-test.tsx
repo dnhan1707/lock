@@ -226,18 +226,36 @@ describe('invite screen (receiver side)', () => {
     expect(await screen.findByText('This invite link is not valid.')).toBeOnTheScreen();
   });
 
-  it('accept losing a race: shows who you are already locked with', async () => {
-    // version1.md: both tap Accept on each other's links at the same moment.
+  it('accept losing a race: shows who you are already locked with, then the Locked screen', async () => {
+    // version1.md: both tap Accept on each other's links at the same moment. Alice's accept won.
+    let aliceAccepted = false;
     receiverServer({
-      'POST /invites/tok/accept': apiError(409, 'ALREADY_LOCKED', "You're already locked with Alice.", {
-        partner: ALICE,
-      }),
+      'GET /me': () => ({ status: 200, body: me({ ...BOB, lock: aliceAccepted ? lockWith(ALICE) : null }) }),
+      'POST /invites/tok/accept': () => {
+        aliceAccepted = true;
+        return apiError(409, 'ALREADY_LOCKED', "You're already locked with Alice.", { partner: ALICE });
+      },
     });
     await openApp('/invite/tok');
     await screen.findByText('Alice Nguyen wants to lock in with you.');
     await press('Accept');
     await press('Yes, lock in');
     expect(await screen.findByText("You're already locked with Alice.")).toBeOnTheScreen();
+    await press('See your lock');
+    expect(await screen.findByText('Bob & Alice')).toBeOnTheScreen();
+  });
+
+  it("opening their link after you're already locked with them names them (version1.md)", async () => {
+    // B accepted A's invite; later A (here: Bob) opens the link B (here: Alice) had sent.
+    receiverServer({
+      'GET /me': { status: 200, body: me({ ...BOB, lock: lockWith(ALICE) }) },
+      'GET /invites/tok': { status: 200, body: inviteView({ can_accept: false, reason: 'you_are_locked' }) },
+    });
+    await openApp('/invite/tok');
+    expect(await screen.findByText("You're already locked with Alice.")).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+    await press('See your lock');
+    expect(await screen.findByText('Bob & Alice')).toBeOnTheScreen();
   });
 
   it('accept failing because the invite just closed: shows the fresh state', async () => {
