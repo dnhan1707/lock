@@ -88,7 +88,7 @@ One row per lock.
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid PK | |
-| `status` | text, not null | `active` or `ended`. v1 only creates `active` (`ended` is for the dev-only unlock). |
+| `status` | text, not null | `active` or `ended`. |
 | `locked_at` | timestamptz, not null | Shown on the Locked screen ("Locked for N days"). |
 | `ended_at` | timestamptz, null | |
 | `created_at` | timestamptz, not null | |
@@ -130,6 +130,57 @@ When B accepts invite I from A, in one transaction:
 7. Commit.
 
 The partial unique index on `relationship_members` is the safety net if anything above is ever wrong.
+
+# Version 2
+
+Spec: [versions/version2.md](../versions/version2.md). Migration `b225543dc815_v2_breakups`.
+
+## `relationships`: new columns
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `end_reason` | text, null | `solo` (one person ended it) or `together` (both agreed). Null while active. |
+| `ended_by` | uuid FK to `users`, null | Who ended it, for `solo`. Null for `together`. |
+
+Constraints: `CHECK (end_reason IN ('solo', 'together'))` and `CHECK ((status = 'active') = (end_reason IS NULL))`. Locks ended before v2 (dev unlock) were backfilled as `solo` with an unknown `ended_by`.
+
+## `relationship_members`: new column
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `end_seen_at` | timestamptz, null | When this person was shown that the lock ended. Set at once for whoever ended it (and whoever agreed to end it together); null for the other person until the app shows "Alice ended your lock." |
+
+## `breakup_requests`
+
+"End it together" links. Built like `invites`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `relationship_id` | uuid FK to `relationships`, not null | The lock to end. Only its other member can answer. |
+| `sender_id` | uuid FK to `users`, not null | Who asked. |
+| `token_hash` | bytea, unique, not null | SHA-256 of the token in the link. The token itself is never stored. |
+| `status` | text, not null | `pending`, `agreed`, `declined`, `cancelled`, `superseded`. |
+| `expires_at` | timestamptz, not null | `created_at` + 24 h. "Expired" is computed, like invites. |
+| `created_at` | timestamptz, not null | |
+| `resolved_at` | timestamptz, null | Set when it leaves `pending`. |
+
+Constraints and indexes: `CHECK (status IN (...))`, `CHECK (status = 'pending' OR resolved_at IS NOT NULL)`, **partial `UNIQUE (relationship_id) WHERE status = 'pending'`** (one open request per lock), index on `relationship_id`.
+
+## Ending a lock
+
+Alone (`POST /lock/end`) or together (`POST /breakups/{token}/agree`), in one transaction:
+1. Lock both people's `users` rows in `id` order (same rule as accepting an invite), then the breakup request row if any.
+2. Re-check under the locks: the lock is still active (and, for together, the request is still `pending` and not expired). If the partner ended it a moment earlier, return `NOT_LOCKED` / `LOCK_ALREADY_ENDED`.
+3. Set the relationship to `ended` with `ended_at`, `end_reason`, `ended_by`; set both members `active = false`; set `end_seen_at` for the person who did it.
+4. Set every `pending` breakup request on that lock to `superseded` (or `agreed` for the one just used).
+5. Commit.
+
+Both people's locks are taken first, so two breakups (or a breakup and an agree) on the same lock run one after the other: exactly one of them ends it.
+
+## Still to come in Version 2
+
+Account deletion: `users` columns for a scheduled deletion, and what happens to invites, requests and history rows when an account is removed.
 
 ## Not in v1 (comes later)
 
