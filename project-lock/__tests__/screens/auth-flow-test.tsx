@@ -33,6 +33,7 @@ describe('signed out', () => {
     const server = fakeApi({
       'POST /auth/signup': { status: 201, body: tokens() },
       'GET /me': { status: 200, body: me() },
+      'GET /invites/current': { status: 200, body: { invite: null } },
     });
     await openApp();
     await press('Create account');
@@ -99,6 +100,7 @@ describe('signed out', () => {
     const server = fakeApi({
       'POST /auth/login': { status: 200, body: tokens() },
       'GET /me': { status: 200, body: me({ first_name: 'Bob' }) },
+      'GET /invites/current': { status: 200, body: { invite: null } },
     });
     await openApp();
     await press('I already have an account');
@@ -136,14 +138,20 @@ describe('signed in', () => {
   beforeEach(() => seedStoredTokens({ accessToken: 'saved-access', refreshToken: 'saved-refresh' }));
 
   it('restores the saved session at startup and goes straight home', async () => {
-    const server = fakeApi({ 'GET /me': { status: 200, body: me() } });
+    const server = fakeApi({
+      'GET /me': { status: 200, body: me() },
+      'GET /invites/current': { status: 200, body: { invite: null } },
+    });
     await openApp('/');
     expect(await screen.findByText('Hi, Alice')).toBeOnTheScreen();
     expect(server.calls('GET /me')[0].authorization).toBe('Bearer saved-access');
   });
 
   it('cannot open the sign-in screen while logged in', async () => {
-    fakeApi({ 'GET /me': { status: 200, body: me() } });
+    fakeApi({
+      'GET /me': { status: 200, body: me() },
+      'GET /invites/current': { status: 200, body: { invite: null } },
+    });
     await openApp('/sign-in');
     expect(await screen.findByText('Hi, Alice')).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
@@ -163,11 +171,15 @@ describe('signed in', () => {
       },
     });
     await openApp('/');
-    expect(await screen.findByText("You're locked with Bob.")).toBeOnTheScreen();
+    expect(await screen.findByText('Alice & Bob')).toBeOnTheScreen();
   });
 
   it('logs out: tells the server, forgets the tokens, returns to welcome', async () => {
-    const server = fakeApi({ 'GET /me': { status: 200, body: me() }, 'POST /auth/logout': { status: 204 } });
+    const server = fakeApi({
+      'GET /me': { status: 200, body: me() },
+      'GET /invites/current': { status: 200, body: { invite: null } },
+      'POST /auth/logout': { status: 204 },
+    });
     await openApp('/');
     await screen.findByText('Hi, Alice');
     await press('Log out');
@@ -179,7 +191,11 @@ describe('signed in', () => {
   });
 
   it('logs out locally even if the server cannot be reached', async () => {
-    fakeApi({ 'GET /me': { status: 200, body: me() }, 'POST /auth/logout': 'network-error' });
+    fakeApi({
+      'GET /me': { status: 200, body: me() },
+      'GET /invites/current': { status: 200, body: { invite: null } },
+      'POST /auth/logout': 'network-error',
+    });
     await openApp('/');
     await screen.findByText('Hi, Alice');
     await press('Log out');
@@ -203,7 +219,10 @@ describe('signed in', () => {
     // Server errors are retried twice with backoff (about 3 s) before the error shows.
     expect(await screen.findByText('Server error.', {}, { timeout: 8000 })).toBeOnTheScreen();
     expect(server.calls('GET /me')).toHaveLength(3);
-    server.set({ 'GET /me': { status: 200, body: me() } });
+    server.set({
+      'GET /me': { status: 200, body: me() },
+      'GET /invites/current': { status: 200, body: { invite: null } },
+    });
     await press('Try again');
     expect(await screen.findByText('Hi, Alice')).toBeOnTheScreen();
   }, 15000);

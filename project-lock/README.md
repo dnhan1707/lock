@@ -50,7 +50,9 @@ src/
 ├── app/                  # screens (Expo Router: every file is a route)
 │   ├── _layout.tsx       # providers + which screens exist when signed in / out
 │   ├── (auth)/           # welcome, sign-in, sign-up (only when signed out)
-│   └── (app)/            # the app (only when signed in)
+│   ├── (app)/            # the app (only when signed in): home = Single or Locked
+│   ├── invite/[token].tsx  # opened from an invite link; works signed in or out
+│   └── +native-intent.tsx  # normalizes incoming links (projectlock://invite/<token>)
 ├── api/
 │   ├── client.ts         # fetch wrapper: token header, errors, refresh-once-and-retry
 │   ├── endpoints.ts      # one function per endpoint
@@ -59,9 +61,11 @@ src/
 ├── auth/
 │   ├── auth-context.tsx  # signed in or out; signIn / signUp / signOut
 │   └── token-storage.ts  # keychain on phones (token-storage.web.ts: localStorage on web)
-├── components/ui/        # Screen, Button, TextField, Notice
-├── hooks/                # useMe (GET /me), theme hooks
-├── lib/                  # small helpers (API errors to form errors)
+├── components/ui/        # Screen, Button, TextField, Notice, Card
+├── components/home/      # SingleHome (invite + waiting), LockedHome
+├── hooks/                # useMe (GET /me), use-invites (invite queries/actions), theme hooks
+├── invites/              # invite link parsing; the invite remembered across sign-in
+├── lib/                  # small helpers (API errors to form errors, time labels)
 └── constants/theme.ts    # colors, spacing
 __tests__/
 ├── support/              # fake backend (fake-api.ts), in-memory token storage, setup
@@ -74,4 +78,6 @@ __tests__/
 - **Login sessions.** The access token lasts 15 minutes. When a request gets `401 INVALID_TOKEN`, `client.ts` refreshes once and retries. Requests that expire together share one refresh, because sending the same refresh token twice makes the backend log the user out everywhere (it looks like theft).
 - **Screens per login state.** `_layout.tsx` uses `Stack.Protected`: while signed out the app screens do not exist, and vice versa. Navigating to a missing screen redirects.
 - **Server data** (`/me`, invites) is fetched and cached with TanStack Query. Errors from the server are `ApiError` with the backend's stable `code` (for example `PHONE_TAKEN`). Screens switch on the code, never on the message text.
+- **Invite links.** A link opened while logged out is remembered in memory (`src/invites/pending-invite.ts`); after sign in or sign up, home sends the user back to the invite. While an invite is pending, home asks `GET /invites/current` every 3 seconds and stops once it is answered.
+- **Share link** only exists on the device that created the invite (the server stores a hash of the token). After an app restart the waiting screen offers "Get a new link" instead.
 - **Web** is for development convenience. Tokens are in `localStorage` there; on phones they are in the encrypted keychain.
