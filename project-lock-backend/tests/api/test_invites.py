@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.db.models.invite import Invite
 from app.db.models.relationship import Relationship, RelationshipMember
 from tests.conftest import NewUserFn, TestUser
@@ -40,7 +41,7 @@ async def test_full_flow_invite_view_accept(client: httpx.AsyncClient, new_user:
 
     created = await _invite(client, alice)
     assert created["status"] == "pending"
-    assert created["link"] == f"projectlock://invite/{created['token']}"
+    assert created["link"] == settings.invite_link_base + created["token"]
     expires = datetime.fromisoformat(created["expires_at"])
     assert timedelta(hours=23, minutes=59) < expires - datetime.now(UTC) <= timedelta(hours=24)
 

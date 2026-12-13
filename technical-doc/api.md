@@ -171,7 +171,7 @@ Response `201`:
   "created_at": "2026-12-01T10:00:00Z"
 }
 ```
-The `token` is returned **only here**. The server stores only its hash, so it cannot be shown again. Make a new invite instead.
+`link` is the `INVITE_LINK_BASE` setting followed by the token. The default is `projectlock://invite/`; local Docker development uses `http://localhost:8081/invite/` so links open the web build. The `token` is returned **only here**. The server stores only its hash, so it cannot be shown again. Make a new invite instead.
 
 Errors: `409 ALREADY_LOCKED`.
 
