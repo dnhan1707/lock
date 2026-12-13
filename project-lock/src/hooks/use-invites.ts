@@ -4,7 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { devApi, invitesApi } from '@/api/endpoints';
+import { invitesApi } from '@/api/endpoints';
 import type { InviteCreatedResponse, LockInfo, MeResponse } from '@/api/types';
 import { INVITE_POLL_MS } from '@/config';
 
@@ -102,17 +102,5 @@ export function useDeclineInvite(token: string) {
   return useMutation({
     mutationFn: () => invitesApi.decline(token),
     onSettled: () => queryClient.invalidateQueries({ queryKey: inviteViewKey(token) }),
-  });
-}
-
-/** Development only: end the lock so the flow can be tried again. */
-export function useDevUnlock() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: devApi.unlock,
-    onSettled: async () => {
-      queryClient.removeQueries({ queryKey: CREATED_INVITE_KEY });
-      await refreshLockState(queryClient);
-    },
   });
 }

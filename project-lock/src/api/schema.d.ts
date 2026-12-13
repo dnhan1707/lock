@@ -100,7 +100,75 @@ export interface paths {
         get: operations["get_me_me_get"];
         put?: never;
         post?: never;
+        /**
+         * Remove Now
+         * @description Remove my account and all my data right away ("Remove now"; free in v2, paid later).
+         */
+        delete: operations["remove_now_me_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description Every lock you have had, newest first, worded from your side via `ended_by`.
+         */
+        get: operations["get_history_me_history_get"];
+        put?: never;
+        post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/lock-ended-notice/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss Lock Ended Notice
+         * @description The app showed `lock_ended_notice`: do not show it again.
+         */
+        post: operations["dismiss_lock_ended_notice_me_lock_ended_notice_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule Deletion
+         * @description Delete my account after 30 days. Ends my lock now (my partner is told). Asking again keeps the date.
+         */
+        post: operations["schedule_deletion_me_deletion_post"];
+        /**
+         * Cancel Deletion
+         * @description Keep my account. Possible any time before the deletion date.
+         */
+        delete: operations["cancel_deletion_me_deletion_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -220,6 +288,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lock/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Lock
+         * @description End your lock now. Your partner is not asked; they see "<you> ended your lock." next time.
+         */
+        post: operations["end_lock_lock_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/breakup-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Breakup Request
+         * @description Create an "end it together" link for your partner. Replaces any open one. The token is shown only here.
+         */
+        post: operations["create_breakup_request_lock_breakup_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/breakup-requests/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Current Breakup Request
+         * @description The latest request on your current lock, from you or your partner. The Locked screen polls this.
+         */
+        get: operations["get_current_breakup_request_lock_breakup_requests_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/breakup-requests/current/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Breakup Request
+         * @description Cancel your own open request.
+         */
+        post: operations["cancel_breakup_request_lock_breakup_requests_current_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breakups/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Breakup
+         * @description What the person who opened the link sees, and whether they can agree.
+         */
+        get: operations["view_breakup_breakups__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breakups/{token}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agree Breakup
+         * @description End the lock together. Safe to repeat: agreeing again returns the same result.
+         */
+        post: operations["agree_breakup_breakups__token__agree_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breakups/{token}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline Breakup
+         * @description Say no. The lock continues; the person who asked sees that you didn't agree.
+         */
+        post: operations["decline_breakup_breakups__token__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/unlock": {
         parameters: {
             query?: never;
@@ -231,7 +439,7 @@ export interface paths {
         put?: never;
         /**
          * Unlock
-         * @description End your current lock so the invite flow can be tested again. v1 has no real breakup yet.
+         * @description End your current lock (same as POST /lock/end). Kept for scripts and tests from v1.
          */
         post: operations["unlock_dev_unlock_post"];
         delete?: never;
@@ -244,15 +452,136 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BreakupDeclinedResponse */
+        BreakupDeclinedResponse: {
+            /**
+             * Status
+             * @default declined
+             * @constant
+             */
+            status: "declined";
+        };
+        /**
+         * BreakupRequestCreated
+         * @description Returned once, to the person asking. The token cannot be shown again: the server keeps only its hash.
+         */
+        BreakupRequestCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Token */
+            token: string;
+            /**
+             * Link
+             * @description The link to send the partner, for example projectlock://breakup/<token>.
+             */
+            link: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "agreed" | "declined" | "cancelled" | "superseded";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * BreakupViewResponse
+         * @description What someone who opened a breakup link sees.
+         */
+        BreakupViewResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "agreed" | "declined" | "cancelled" | "superseded";
+            sender: components["schemas"]["UserSummary"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Can Agree */
+            can_agree: boolean;
+            /**
+             * Reason
+             * @description Why can_agree is false. Null when it is true.
+             */
+            reason: ("own_link" | "not_for_you" | "lock_ended" | "expired" | "closed") | null;
+        };
+        /** CurrentBreakupRequestResponse */
+        CurrentBreakupRequestResponse: {
+            /** @description The latest request on your current lock, or null (not locked, or nobody asked yet). */
+            request: components["schemas"]["MyBreakupRequest"] | null;
+        };
         /** CurrentInviteResponse */
         CurrentInviteResponse: {
             /** @description Your most recent invite, or null if you never sent one. */
             invite: components["schemas"]["MyInvite"] | null;
         };
+        /** DeletionInfo */
+        DeletionInfo: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Delete After
+             * Format: date-time
+             * @description When the account and all its data are removed, unless cancelled.
+             */
+            delete_after: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HistoryEntry
+         * @description One lock, as one of its two people sees it.
+         */
+        HistoryEntry: {
+            /**
+             * Relationship Id
+             * Format: uuid
+             */
+            relationship_id: string;
+            /** @description Null if the partner's account was deleted. */
+            partner: components["schemas"]["UserSummary"] | null;
+            /**
+             * Locked At
+             * Format: date-time
+             */
+            locked_at: string;
+            /**
+             * Ended At
+             * @description Null while the lock is active.
+             */
+            ended_at: string | null;
+            /**
+             * Ended By
+             * @description Null while the lock is active.
+             */
+            ended_by: ("me" | "partner" | "both") | null;
+        };
+        /** HistoryResponse */
+        HistoryResponse: {
+            /**
+             * Entries
+             * @description Every lock, newest first. The active one, if any, is first.
+             */
+            entries: components["schemas"]["HistoryEntry"][];
         };
         /**
          * InviteCreatedResponse
@@ -318,7 +647,7 @@ export interface components {
              * Reason
              * @description Why can_accept is false. Null when it is true.
              */
-            reason: ("own_invite" | "you_are_locked" | "closed" | "expired" | "sender_is_locked") | null;
+            reason: ("own_invite" | "you_are_locked" | "deletion_pending" | "closed" | "expired" | "sender_is_locked") | null;
         };
         /** LockInfo */
         LockInfo: {
@@ -367,6 +696,40 @@ export interface components {
              */
             created_at: string;
             lock?: components["schemas"]["LockInfo"] | null;
+            /** @description A lock that ended and that you have not been shown yet ("Alice ended your lock."). Show it once, then POST /me/lock-ended-notice/dismiss. */
+            lock_ended_notice?: components["schemas"]["HistoryEntry"] | null;
+            /** @description Set while the account is scheduled for deletion (DELETE /me/deletion cancels). */
+            deletion?: components["schemas"]["DeletionInfo"] | null;
+        };
+        /**
+         * MyBreakupRequest
+         * @description A request on my current lock, made by me or by my partner (no token).
+         */
+        MyBreakupRequest: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "agreed" | "declined" | "cancelled" | "superseded";
+            /** Created By Me */
+            created_by_me: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
         };
         /**
          * MyInvite
@@ -397,6 +760,15 @@ export interface components {
             resolved_at: string | null;
             /** @description Who accepted or declined it. */
             responder: components["schemas"]["UserSummary"] | null;
+        };
+        /** NoticeDismissRequest */
+        NoticeDismissRequest: {
+            /**
+             * Relationship Id
+             * Format: uuid
+             * @description The lock_ended_notice that was shown.
+             */
+            relationship_id: string;
         };
         /** RefreshRequest */
         RefreshRequest: {
@@ -643,6 +1015,113 @@ export interface operations {
             };
         };
     };
+    remove_now_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_history_me_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryResponse"];
+                };
+            };
+        };
+    };
+    dismiss_lock_ended_notice_me_lock_ended_notice_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeDismissRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_deletion_me_deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionInfo"];
+                };
+            };
+        };
+    };
+    cancel_deletion_me_deletion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     create_invite_invites_post: {
         parameters: {
             query?: never;
@@ -786,6 +1265,182 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InviteDeclinedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_lock_lock_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntry"];
+                };
+            };
+        };
+    };
+    create_breakup_request_lock_breakup_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakupRequestCreated"];
+                };
+            };
+        };
+    };
+    get_current_breakup_request_lock_breakup_requests_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentBreakupRequestResponse"];
+                };
+            };
+        };
+    };
+    cancel_breakup_request_lock_breakup_requests_current_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBreakupRequest"];
+                };
+            };
+        };
+    };
+    view_breakup_breakups__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token from the breakup link. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakupViewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agree_breakup_breakups__token__agree_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token from the breakup link. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_breakup_breakups__token__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token from the breakup link. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakupDeclinedResponse"];
                 };
             };
             /** @description Validation Error */
