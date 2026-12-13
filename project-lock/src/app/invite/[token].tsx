@@ -17,7 +17,7 @@ import { Spacing } from '@/constants/theme';
 import { useAcceptInvite, useDeclineInvite, useInviteView } from '@/hooks/use-invites';
 import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
-import { setPendingInvite } from '@/invites/pending-invite';
+import { setPendingLink } from '@/links/pending-link';
 
 export default function InviteRoute() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -25,7 +25,7 @@ export default function InviteRoute() {
 
   useEffect(() => {
     if (status === 'signedOut') {
-      setPendingInvite(token);
+      setPendingLink({ kind: 'invite', token });
       router.replace('/welcome');
     }
   }, [status, token]);
@@ -122,6 +122,8 @@ function cannotAcceptMessage(invite: InviteViewResponse): string {
   switch (invite.reason) {
     case 'own_invite':
       return 'This is your invite. Send it to the person you want to lock in with.';
+    case 'deletion_pending':
+      return 'Your account is scheduled for deletion. Cancel the deletion on your profile to lock in.';
     case 'expired':
       return `This invite has expired. Ask ${name} to send a new one.`;
     case 'sender_is_locked':

@@ -59,6 +59,7 @@ function RootNavigator() {
       </Stack.Protected>
       {/* Reachable signed in or out: it handles both (it remembers the link across sign-in). */}
       <Stack.Screen name="invite/[token]" />
+      <Stack.Screen name="breakup/[token]" />
     </Stack>
   );
 }

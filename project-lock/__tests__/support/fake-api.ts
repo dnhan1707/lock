@@ -86,6 +86,8 @@ export function me(overrides: Record<string, unknown> = {}) {
     last_name: 'Nguyen',
     created_at: '2026-12-01T10:00:00Z',
     lock: null,
+    lock_ended_notice: null,
+    deletion: null,
     ...overrides,
   };
 }
