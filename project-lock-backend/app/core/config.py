@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     # Used to read phone numbers typed without a "+country code" prefix.
     default_phone_region: str = "US"
 
+    # Invites
+    invite_ttl_hours: int = 24
+    # The token is appended to this to build the link A shares. Later: an https URL with a web fallback.
+    invite_link_base: str = "projectlock://invite/"
+
     @model_validator(mode="after")
     def _refuse_weak_secret_in_production(self) -> "Settings":
         if self.app_env == "production" and (len(self.jwt_secret) < 32 or self.jwt_secret.startswith("dev-")):

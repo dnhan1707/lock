@@ -115,3 +115,31 @@ def signup(client: httpx.AsyncClient) -> SignupFn:
 
 def bearer(access_token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {access_token}"}
+
+
+class TestUser:
+    """A signed-up user: its id, name, tokens, and ready-made auth headers."""
+
+    __test__ = False  # not a test class, despite the name
+
+    def __init__(self, tokens: dict[str, Any], me: dict[str, Any]) -> None:
+        self.tokens = tokens
+        self.id: str = me["id"]
+        self.first_name: str = me["first_name"]
+        self.headers = bearer(tokens["access_token"])
+
+
+NewUserFn = Callable[..., Awaitable[TestUser]]
+
+
+@pytest.fixture
+def new_user(client: httpx.AsyncClient, signup: SignupFn) -> NewUserFn:
+    """`alice = await new_user("Alice")` creates a user with a unique phone number."""
+    counter = iter(range(100, 10_000))
+
+    async def _new_user(first_name: str = "User") -> TestUser:
+        tokens = await signup(phone=f"+1 415 555 {next(counter):04d}", first_name=first_name)
+        me = (await client.get("/me", headers=bearer(tokens["access_token"]))).json()
+        return TestUser(tokens, me)
+
+    return _new_user
