@@ -48,7 +48,7 @@ src/
 ├── app/                  # screens (Expo Router: every file is a route)
 │   ├── _layout.tsx       # providers + which screens exist when signed in / out
 │   ├── (auth)/           # welcome, sign-in, sign-up (only when signed out)
-│   ├── (app)/            # the app (only when signed in): home = Single or Locked
+│   ├── (app)/            # the app (only when signed in): home = Single or Locked, profile, delete-account
 │   ├── invite/[token].tsx  # opened from an invite link; works signed in or out
 │   ├── breakup/[token].tsx # opened from an "end it together" link; same idea
 │   └── +native-intent.tsx  # normalizes incoming links (projectlock://invite|breakup/<token>)
@@ -61,8 +61,9 @@ src/
 │   ├── auth-context.tsx  # signed in or out; signIn / signUp / signOut
 │   └── token-storage.ts  # keychain on phones (token-storage.web.ts: localStorage on web)
 ├── components/ui/        # Screen, Button, TextField, Notice, Card
+├── components/deletion-banner.tsx  # "will be deleted on …" + Cancel deletion (home and profile)
 ├── components/home/      # SingleHome (invite + waiting), LockedHome (+ ending it), LockEndedNotice
-├── hooks/                # useMe (GET /me), use-invites, use-breakups (ending a lock, history), theme hooks
+├── hooks/                # useMe (GET /me), use-invites, use-breakups (ending a lock, history), use-account, theme hooks
 ├── links/                # invite/breakup link parsing; the link remembered across sign-in
 ├── lib/                  # small helpers (API errors to form errors, time labels, lock wording)
 └── constants/theme.ts    # colors, spacing

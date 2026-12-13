@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 
-import { useAuth } from '@/auth/auth-context';
+import { DeletionBanner } from '@/components/deletion-banner';
 import { LockEndedNotice } from '@/components/home/lock-ended-notice';
 import { LockedHome } from '@/components/home/locked-home';
 import { SingleHome } from '@/components/home/single-home';
@@ -17,7 +17,6 @@ import { takePendingLink } from '@/links/pending-link';
 /** Home: the Locked screen when locked, otherwise the Single screen with the invite flow. */
 export default function HomeScreen() {
   const theme = useTheme();
-  const { signOut } = useAuth();
   const me = useMe();
 
   // A link opened while logged out: now that we are logged in, go answer it.
@@ -27,7 +26,8 @@ export default function HomeScreen() {
   }, []);
 
   return (
-    <Screen footer={<Button title="Log out" variant="secondary" onPress={signOut} />}>
+    <Screen footer={<Button title="Profile" variant="secondary" onPress={() => router.push('/profile')} />}>
+      {me.data?.deletion ? <DeletionBanner deletion={me.data.deletion} /> : null}
       {me.isPending ? (
         <Text style={{ color: theme.textSecondary }}>Loading…</Text>
       ) : me.isError ? (
