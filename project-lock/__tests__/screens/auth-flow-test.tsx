@@ -178,10 +178,13 @@ describe('signed in', () => {
     const server = fakeApi({
       'GET /me': { status: 200, body: me() },
       'GET /invites/current': { status: 200, body: { invite: null } },
+      'GET /me/history': { status: 200, body: { entries: [] } },
       'POST /auth/logout': { status: 204 },
     });
     await openApp('/');
     await screen.findByText('Hi, Alice');
+    await press('Profile');
+    await screen.findByText('Single');
     await press('Log out');
 
     expect(await screen.findByText('I already have an account')).toBeOnTheScreen();
@@ -194,10 +197,13 @@ describe('signed in', () => {
     fakeApi({
       'GET /me': { status: 200, body: me() },
       'GET /invites/current': { status: 200, body: { invite: null } },
+      'GET /me/history': { status: 200, body: { entries: [] } },
       'POST /auth/logout': 'network-error',
     });
     await openApp('/');
     await screen.findByText('Hi, Alice');
+    await press('Profile');
+    await screen.findByText('Single');
     await press('Log out');
     expect(await screen.findByText('I already have an account')).toBeOnTheScreen();
     expect(peekStoredTokens()).toBeNull();
