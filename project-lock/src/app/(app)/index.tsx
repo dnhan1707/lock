@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/auth-context';
 import { DeletionBanner } from '@/components/deletion-banner';
 import { LockEndedNotice } from '@/components/home/lock-ended-notice';
 import { LockedHome } from '@/components/home/locked-home';
+import { NotificationPrompt } from '@/components/home/notification-prompt';
 import { SingleHome } from '@/components/home/single-home';
 import { VerifyPhone } from '@/components/home/verify-phone';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { AppText } from '@/components/ui/text';
 import { useMe } from '@/hooks/use-me';
 import { linkPath } from '@/links/link';
 import { takePendingLink } from '@/links/pending-link';
+import { useConnectPhone } from '@/notifications/use-push';
 
 /**
  * Home: the Locked screen when locked, otherwise the Single screen with the invite flow.
@@ -31,6 +33,7 @@ export default function HomeScreen() {
     const link = takePendingLink();
     if (link) router.push(linkPath(link));
   }, [ready]);
+  useConnectPhone(ready);
 
   const footer = unverified ? (
     <Button title="Log out" variant="secondary" onPress={signOut} />
@@ -44,6 +47,7 @@ export default function HomeScreen() {
   return (
     <Screen footer={footer}>
       {me.data?.deletion && !unverified ? <DeletionBanner deletion={me.data.deletion} /> : null}
+      {me.data && !unverified ? <NotificationPrompt /> : null}
       {me.isPending ? (
         <AppText color="textSecondary" center>
           Loading…

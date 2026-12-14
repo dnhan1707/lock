@@ -7,8 +7,8 @@ export const ME_KEY = ['me'] as const;
 
 /**
  * The logged-in user and their lock state (GET /me). Cached and shared by every screen.
- * While locked, it is re-checked every few seconds: v2 has no push, and the partner can end the lock
- * at any time ("Alice ended your lock." should appear within seconds).
+ * While locked, it is re-checked every few seconds: the partner can end the lock at any time ("Alice ended
+ * your lock." should appear within seconds), and notifications (v4) may be off or not arrive.
  */
 export function useMe() {
   return useQuery({

@@ -34,8 +34,12 @@ export const authApi = {
     api<CodeSentResponse>('POST', '/auth/password-reset/code', { body, auth: false }),
   passwordReset: (body: PasswordResetRequest) =>
     api<TokenResponse>('POST', '/auth/password-reset', { body, auth: false }),
-  logout: (refreshToken: string) =>
-    api<void>('POST', '/auth/logout', { body: { refresh_token: refreshToken }, auth: false }),
+  /** `pushToken`: this phone stops getting the account's notifications. */
+  logout: (refreshToken: string, pushToken: string | null = null) =>
+    api<void>('POST', '/auth/logout', {
+      body: pushToken ? { refresh_token: refreshToken, push_token: pushToken } : { refresh_token: refreshToken },
+      auth: false,
+    }),
 };
 
 export const meApi = {
@@ -49,6 +53,8 @@ export const meApi = {
   scheduleDeletion: () => api<DeletionInfo>('POST', '/me/deletion'),
   cancelDeletion: () => api<void>('DELETE', '/me/deletion'),
   removeNow: () => api<void>('DELETE', '/me'),
+  /** This phone gets my notifications (v4). Safe to repeat. */
+  registerPushToken: (token: string) => api<void>('PUT', '/me/push-token', { body: { token } }),
 };
 
 const encode = encodeURIComponent;

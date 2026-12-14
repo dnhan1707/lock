@@ -2,9 +2,11 @@ import { Stack } from 'expo-router';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useNotificationListeners } from '@/notifications/use-push';
 
 export default function AppLayout() {
   const theme = useTheme();
+  useNotificationListeners();
   return (
     <Stack
       screenOptions={{

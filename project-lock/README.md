@@ -20,6 +20,18 @@ What the app does in Version 1: [versions/version1.md](../versions/version1.md).
 
    If the phone says "Can't reach the server": check both devices are on the same Wi-Fi, and that Windows Firewall allows port 8000 (on a network marked *Public*, Windows blocks incoming connections by default).
 
+## Notifications (Version 4)
+
+Push notifications only work in a **development build on a real phone**: not in Expo Go, not on the web, not in a simulator. The rest of the app works the same without them (screens still refresh by themselves).
+
+How it fits together: home asks "Turn on notifications?" once; when allowed, the app gets this phone's Expo push token and sends it to the backend (`PUT /me/push-token`). Log out sends it again so the backend forgets the phone. A notification arriving refreshes the screen; tapping one opens home. Code: `src/notifications/`.
+
+To try it on your phone (one-time setup, needs an Expo account; the project is already linked to EAS):
+1. **Android:** create a free Firebase project, add an Android app with package `com.danhtrinhan.projectlock`, and upload its FCM credentials to EAS (`npx eas-cli credentials`, Android, "Google Service Account"). Expo's guide: "Push notifications setup". **iPhone:** needs an Apple Developer account ($99/year); EAS creates the push key for you during the build.
+2. Build and install a development build: `npx eas-cli build --profile development --platform android` (or `ios`), then install it from the link EAS prints.
+3. Start the app server as usual (`npx expo start`) and open the project in the development build.
+4. Log in, tap **Turn on**, and have someone accept your invite.
+
 ## Checks
 
 ```bash
@@ -63,13 +75,14 @@ src/
 ├── components/ui/        # Screen, Button, TextField, Notice, Card, AppText/Title, Avatar, Sticker
 ├── components/deletion-banner.tsx  # "will be deleted on …" + Cancel deletion (home and profile)
 ├── components/code/      # CodeField, ResendCode (countdown): shared by every code screen
-├── components/home/      # SingleHome (invite + waiting), LockedHome (+ ending it), LockEndedNotice, VerifyPhone
+├── components/home/      # SingleHome (invite + waiting), LockedHome (+ ending it), LockEndedNotice, VerifyPhone, NotificationPrompt
 ├── hooks/                # useMe (GET /me), use-invites, use-breakups (ending a lock, history), use-account, theme hooks
 ├── links/                # invite/breakup link parsing; the link remembered across sign-in
+├── notifications/        # push token, permission, the "Turn on notifications?" card logic (v4)
 ├── lib/                  # small helpers (API errors to form errors, time labels, lock wording)
 └── constants/theme.ts    # colors, spacing
 __tests__/
-├── support/              # fake backend (fake-api.ts), in-memory token storage, setup
+├── support/              # fake backend (fake-api.ts), fake phone notifications, in-memory token storage, setup
 ├── api/                  # API client tests
 └── screens/              # the real app rendered with a fake backend
 ```

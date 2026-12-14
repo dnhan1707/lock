@@ -17,6 +17,7 @@ import {
 } from '@/api/client';
 import { authApi } from '@/api/endpoints';
 import type { LoginRequest, PasswordResetRequest, SignupRequest, TokenResponse } from '@/api/types';
+import { forgetRegisteredPushToken, registeredPushToken } from '@/notifications/push';
 
 import { loadTokens } from './token-storage';
 
@@ -76,7 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const current = getTokens();
     // Tell the server, but never let a network problem keep someone logged in on this device.
-    if (current) authApi.logout(current.refreshToken).catch(() => {});
+    // With this phone's push token, so it stops getting this account's notifications.
+    if (current) authApi.logout(current.refreshToken, registeredPushToken()).catch(() => {});
+    forgetRegisteredPushToken();
     await setTokens(null);
     queryClient.clear();
     setStatus('signedOut');
