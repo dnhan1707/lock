@@ -31,6 +31,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me}
       # Local dev: invite links open the web build of the app. The app's default is projectlock://invite/.
       INVITE_LINK_BASE: ${INVITE_LINK_BASE:-http://localhost:8081/invite/}
+      BREAKUP_LINK_BASE: ${BREAKUP_LINK_BASE:-http://localhost:8081/breakup/}
+      # The fixed phone code (Version 3, no real SMS yet). Set it in .env.
+      VERIFICATION_FIXED_CODE: ${VERIFICATION_FIXED_CODE:-}
     # Mount the source so migrations and seeders always match the working tree, not the built image.
     volumes:
       - .:/app

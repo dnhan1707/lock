@@ -73,6 +73,9 @@ export default function SignInScreen() {
         returnKeyType="go"
         onSubmitEditing={submit}
       />
+      <Link href="/forgot-password" style={[styles.link, { color: theme.tint }]}>
+        Forgot password?
+      </Link>
       <Link href="/sign-up" replace style={[styles.link, { color: theme.tint }]}>
         New here? Create an account
       </Link>
