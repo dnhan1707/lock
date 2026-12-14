@@ -123,8 +123,9 @@ Errors: `401 INVALID_REFRESH_TOKEN`. If an already-used refresh token is sent ag
 
 Request:
 ```json
-{ "refresh_token": "..." }
+{ "refresh_token": "...", "push_token": "ExponentPushToken[...]" }
 ```
+`push_token` is optional (Version 4): this phone stops getting the account's notifications.
 
 Response `204`, no body. Always succeeds, even for an unknown token. The app should also delete both tokens from its storage. The access token keeps working until it expires (at most 15 minutes).
 
@@ -543,3 +544,45 @@ Response `200`:
 - **30 lookups per hour per user** (`LOOKUPS_PER_HOUR`), counted only for valid numbers. Then `429 TOO_MANY_LOOKUPS` with `details.retry_after`.
 
 Errors: `422 INVALID_PHONE`, `429 TOO_MANY_LOOKUPS`, `403 PHONE_NOT_VERIFIED`.
+
+## Version 4
+
+Spec: [versions/version4.md](../versions/version4.md). Part 1: push notifications.
+
+| Method | Path | Auth | Status |
+| --- | --- | --- | --- |
+| PUT | `/me/push-token` | yes | Done |
+| POST | `/auth/logout` (now takes `push_token`) | no | Done |
+
+### `PUT /me/push-token`
+
+Body: `{ "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]" }` (`ExpoPushToken[...]` works too; at most 200 characters). Response `204`.
+
+This phone gets the account's notifications from now on. The app sends it every time it starts with notifications allowed: repeating is safe. If another account registered the same phone before, it moves to this account. Unverified accounts can register (they just have nothing to be told yet).
+
+Errors: `422` for anything that isn't an Expo push token.
+
+To stop: `POST /auth/logout` with `push_token`. Resetting the password stops every phone of the account.
+
+### Notifications
+
+Sent through Expo's push service after the change is saved. Each message:
+
+```json
+{ "to": "ExponentPushToken[...]", "title": "You're locked in 🔒", "body": "Bob accepted your invite.",
+  "data": { "type": "invite_accepted" }, "sound": "default" }
+```
+
+| `data.type` | Sent to | When |
+| --- | --- | --- |
+| `invite_accepted` | the sender | `POST /invites/{token}/accept` (the first time) |
+| `invite_declined` | the sender | `POST /invites/{token}/decline` (the first time) |
+| `lock_ended` | the partner | `POST /lock/end`, or `POST /me/deletion` / `DELETE /me` while locked |
+| `breakup_requested` | the partner | `POST /lock/breakup-requests` |
+| `breakup_agreed` | the one who asked | `POST /breakups/{token}/agree` (the first time) |
+| `breakup_declined` | the one who asked | `POST /breakups/{token}/decline` (the first time) |
+| `deletion_soon` | the account | the clean-up job, once, 3 days before `delete_after` |
+
+`data` never holds more than `type`: the app refreshes and shows the real state. Repeats, failed requests and the losing side of a race send nothing. A failing push service never fails the request.
+
+Settings: `PUSH_ENABLED` (default true), `EXPO_ACCESS_TOKEN` (only if the Expo project requires it), `PUSH_MAX_PHONES` (10), `DELETION_REMINDER_DAYS` (3).

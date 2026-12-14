@@ -26,6 +26,7 @@ from app.db.models.refresh_token import RefreshToken
 from app.db.models.relationship import Relationship, RelationshipMember
 from app.db.models.user import User
 from app.schemas.user import DeletionInfo
+from app.services import push
 from app.services.breakups import active_lock, end_relationship
 from app.services.locks import lock_users
 
@@ -64,6 +65,9 @@ async def _end_lock_if_any(db: AsyncSession, user_id: uuid.UUID, now: datetime) 
     found = await active_lock(db, user_id)
     if found is not None:
         await end_relationship(db, found[0], reason="solo", ended_by=user_id, seen_by=user_id, now=now)
+        name = await db.scalar(select(User.first_name).where(User.id == user_id))
+        assert name is not None  # the caller holds this user's row lock
+        push.notify_lock_ended(db, found[1], by=name)
 
 
 async def _reload(db: AsyncSession, user_id: uuid.UUID) -> User | None:
@@ -105,6 +109,7 @@ async def cancel_deletion(db: AsyncSession, user: User) -> None:
         raise AppError(409, "NO_DELETION_PENDING", "Your account is not scheduled for deletion.")
     fresh.deletion_requested_at = None
     fresh.delete_after = None
+    fresh.deletion_reminded_at = None  # asking again later sends a new reminder
     await db.commit()
 
 
@@ -113,6 +118,7 @@ async def _remove(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
     await _end_lock_if_any(db, user_id, now)
 
     await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user_id))
+    # Their phones (push_tokens) go with the user row: ON DELETE CASCADE.
     await db.execute(delete(PhoneLookup).where(PhoneLookup.searcher_id == user_id))
     await db.execute(delete(Invite).where(or_(Invite.sender_id == user_id, Invite.responder_id == user_id)))
     await db.execute(delete(BreakupRequest).where(BreakupRequest.sender_id == user_id))
@@ -168,3 +174,26 @@ async def purge_due_accounts(db: AsyncSession) -> int:
     if removed:
         log.info("Removed %d account(s) whose deletion date had passed", removed)
     return removed
+
+
+async def remind_due_deletions(db: AsyncSession) -> int:
+    """Send "Your account will be deleted in 3 days" once to every account that close to its date.
+    Returns how many were reminded. Safe to run from several places at once, like purge_due_accounts."""
+    now = datetime.now(UTC)
+    soon = now + timedelta(days=settings.deletion_reminder_days)
+    due_now = (User.delete_after > now) & (User.delete_after <= soon) & User.deletion_reminded_at.is_(None)
+    due = (await db.scalars(select(User.id).where(due_now))).all()
+    await db.rollback()
+    reminded = 0
+    for user_id in due:
+        await lock_users(db, user_id)
+        # Re-check under the lock: cancelled, removed or reminded since the list was read are skipped.
+        user = await db.scalar(select(User).where(User.id == user_id, due_now).execution_options(populate_existing=True))
+        if user is None or user.delete_after is None:
+            await db.rollback()
+            continue
+        user.deletion_reminded_at = now
+        push.notify_deletion_soon(db, user_id, user.delete_after, now)
+        await db.commit()
+        reminded += 1
+    return reminded

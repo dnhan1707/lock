@@ -51,6 +51,12 @@ Signup, verifying an account and "forgot password" ask for a code sent by SMS. R
 
 The API refuses to start with `VERIFICATION_FIXED_CODE` set when `APP_ENV=production`: a fixed code would let anyone sign up with any number and reset anyone's password. Tests use their own code and ignore `.env`.
 
+## Push notifications
+
+The API sends push notifications (invite accepted, lock ended, ...) through Expo's push service, which passes them on to Apple and Google. Phones register with `PUT /me/push-token`. Nothing is sent to phones that never registered, so local development only sends anything once a development build of the app runs on a real phone.
+
+Sending happens in the background after each change is saved; a failure is logged and never fails the request. `PUSH_ENABLED=false` in `.env` turns it off. Tests never send anything: they replace the sender with a fake (`expo` fixture in `tests/conftest.py`).
+
 ## Database migrations (Alembic)
 
 Schema changes are made with migrations. Do not create or alter tables by hand.

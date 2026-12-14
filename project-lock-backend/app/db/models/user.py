@@ -25,6 +25,8 @@ class User(Base):
     # at delete_after, unless the user cancels first.
     deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # When the "deleted in 3 days" notification was sent (Version 4). Cleared when the deletion is cancelled.
+    deletion_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

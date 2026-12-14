@@ -40,7 +40,7 @@ async def refresh(data: RefreshRequest, db: DbSession) -> TokenResponse:
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(data: LogoutRequest, db: DbSession) -> None:
-    await auth_service.logout(db, data.refresh_token)
+    await auth_service.logout(db, data.refresh_token, data.push_token)
 
 
 @router.post("/password-reset/code")

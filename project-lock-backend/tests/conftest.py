@@ -42,6 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services import push  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PASSWORD = "correct horse battery"
@@ -81,12 +82,54 @@ async def clean_db(test_database: None) -> None:
         await conn.execute(text(f"TRUNCATE {tables} CASCADE"))
 
 
+class FakeExpo:
+    """Stands in for Expo's push service: records every message instead of sending it.
+
+    `tickets` decides Expo's answer for each message (default: accepted). Set `broken` to make it fail.
+    """
+
+    def __init__(self) -> None:
+        self.messages: list[dict[str, Any]] = []
+        self.broken = False
+        self.gone: set[str] = set()  # tokens Expo says are no longer installed
+
+    async def send(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if self.broken:
+            raise httpx.ConnectError("push service down")
+        self.messages.extend(messages)
+        return [
+            {"status": "error", "message": "gone", "details": {"error": "DeviceNotRegistered"}}
+            if m["to"] in self.gone
+            else {"status": "ok", "id": "ticket"}
+            for m in messages
+        ]
+
+    async def sent(self) -> list[dict[str, Any]]:
+        """Every message sent so far, after waiting for background sending to finish."""
+        await push.drain()
+        return list(self.messages)
+
+    async def clear(self) -> None:
+        """Forget what was sent so far (after it has all been sent)."""
+        await push.drain()
+        self.messages.clear()
+
+
+@pytest.fixture(autouse=True)
+def expo(monkeypatch: pytest.MonkeyPatch) -> FakeExpo:
+    """Every test gets a fake push service, so nothing is ever sent for real."""
+    fake = FakeExpo()
+    monkeypatch.setattr(push, "send", fake.send)
+    return fake
+
+
 @pytest.fixture
 async def client(clean_db: None) -> AsyncIterator[httpx.AsyncClient]:
     """Calls the app in-process (no server, no network), with an empty database."""
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+    await push.drain()  # nothing sent by this test may run into the next one
 
 
 @pytest.fixture

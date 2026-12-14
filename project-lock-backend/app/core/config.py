@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     # Looking someone up by phone number (Version 3): searches allowed per user per hour.
     lookups_per_hour: int = 30
 
+    # Push notifications (Version 4) through Expo's push service. PUSH_ENABLED=false sends nothing.
+    # EXPO_ACCESS_TOKEN is only needed if "enhanced push security" is turned on for the Expo project.
+    push_enabled: bool = True
+    expo_push_url: str = "https://exp.host/--/api/v2/push/send"
+    expo_access_token: str | None = None
+    push_timeout_seconds: float = 10
+    push_max_phones: int = 10  # phones per account; the oldest is dropped
+    deletion_reminder_days: int = 3  # "Your account will be deleted in 3 days"
+
     @field_validator("verification_fixed_code")
     @classmethod
     def _blank_means_unset(cls, value: str | None) -> str | None:

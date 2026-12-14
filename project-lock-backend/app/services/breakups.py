@@ -27,6 +27,7 @@ from app.schemas.lock import (
     MyBreakupRequest,
 )
 from app.schemas.user import UserSummary
+from app.services import push
 from app.services.locks import lock_users
 
 # --- Errors -----------------------------------------------------------------------------------
@@ -209,10 +210,11 @@ async def end_relationship(
 
 
 async def end_lock_alone(db: AsyncSession, user: User) -> HistoryEntry:
-    relationship_id, _ = await _lock_couple(db, user.id)
+    relationship_id, partner_id = await _lock_couple(db, user.id)
     await end_relationship(
         db, relationship_id, reason="solo", ended_by=user.id, seen_by=user.id, now=datetime.now(UTC)
     )
+    push.notify_lock_ended(db, partner_id, by=user.first_name)
     await db.commit()
     relationship = await db.get(Relationship, relationship_id, populate_existing=True)
     assert relationship is not None
@@ -234,7 +236,7 @@ def _my_request(request: BreakupRequest, user_id: uuid.UUID, now: datetime) -> M
 
 
 async def create_breakup_request(db: AsyncSession, user: User) -> BreakupRequestCreated:
-    relationship_id, _ = await _lock_couple(db, user.id)
+    relationship_id, partner_id = await _lock_couple(db, user.id)
     now = datetime.now(UTC)
     # One open request per lock: a new one (from either person) replaces the old.
     await db.execute(
@@ -252,6 +254,7 @@ async def create_breakup_request(db: AsyncSession, user: User) -> BreakupRequest
     db.add(request)
     await db.flush()
     await db.refresh(request)
+    push.notify_breakup_requested(db, partner_id, by=user.first_name)
     await db.commit()
     return BreakupRequestCreated(
         id=request.id,
@@ -382,6 +385,7 @@ async def agree_breakup(db: AsyncSession, user: User, token: str) -> HistoryEntr
     request.status = "agreed"
     request.resolved_at = now
     await end_relationship(db, relationship.id, reason="together", ended_by=None, seen_by=user.id, now=now)
+    push.notify_breakup_agreed(db, request.sender_id, by=user.first_name)
     await db.commit()
     await db.refresh(relationship)
     return await _entry(db, relationship, user.id)
@@ -403,4 +407,5 @@ async def decline_breakup(db: AsyncSession, user: User, token: str) -> None:
         raise _link_closed()
     request.status = "declined"
     request.resolved_at = now
+    push.notify_breakup_declined(db, request.sender_id, by=user.first_name)
     await db.commit()

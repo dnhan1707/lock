@@ -3,9 +3,11 @@ from fastapi import APIRouter, status
 from app.api.deps import CurrentUser, DbSession, VerifiedUser
 from app.schemas.auth import VerifyPhoneRequest
 from app.schemas.lock import HistoryResponse, NoticeDismissRequest
+from app.schemas.push import PushTokenRequest
 from app.schemas.user import DeletionInfo, MeResponse
 from app.services import accounts as account_service
 from app.services import breakups as breakup_service
+from app.services import push as push_service
 from app.services import users as users_service
 from app.services.verification import CodeSentResponse
 
@@ -27,6 +29,13 @@ async def request_phone_verification(user: CurrentUser, db: DbSession) -> CodeSe
 async def verify_phone(body: VerifyPhoneRequest, user: CurrentUser, db: DbSession) -> None:
     """Enter the code. Afterwards every route works."""
     await users_service.verify_phone(db, user, body.code)
+
+
+@router.put("/me/push-token", status_code=status.HTTP_204_NO_CONTENT)
+async def register_push_token(body: PushTokenRequest, user: CurrentUser, db: DbSession) -> None:
+    """This phone gets my notifications from now on. Send it every time the app starts: it's safe to repeat,
+    and it moves the phone to my account if someone else used it before. Log out with `push_token` to stop."""
+    await push_service.register_token(db, user.id, body.token)
 
 
 @router.get("/me/history")

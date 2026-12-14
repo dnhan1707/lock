@@ -197,7 +197,7 @@ Constraint: `CHECK ((deletion_requested_at IS NULL) = (delete_after IS NULL))`.
 3. Delete their `refresh_tokens`, every `invites` row they sent or answered, and the `breakup_requests` they sent.
 4. Set `relationships.ended_by` to null where it was them (their ex still sees "ended the lock with you", without a name).
 5. Delete their `relationship_members` rows. Delete any `relationships` row with no members left (and its invites and breakup requests).
-6. Delete any `phone_codes` for their number (v3), then the `users` row. The phone number is free again.
+6. Delete any `phone_codes` for their number (v3), then the `users` row. The phone number is free again. Their `push_tokens` (v4) go with it (`ON DELETE CASCADE`).
 
 # Version 3
 
@@ -237,8 +237,40 @@ Index `(searcher_id, created_at)`. A search locks the searcher's `users` row, co
 
 The lookup itself reads `users` and the history (`relationships` + `relationship_members`), and returns only status, the current lock's start, and the length of each ended lock.
 
+# Version 4
+
+Spec: [versions/version4.md](../versions/version4.md). Migration `bf0a15f8c957_v4_push_tokens`.
+
+## `push_tokens`
+
+A phone that gets push notifications for an account.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `user_id` | uuid FK → users, not null, `ON DELETE CASCADE` | Indexed. |
+| `token` | text, not null, **unique** | The phone's Expo push token (`ExponentPushToken[...]`). |
+| `created_at` | timestamptz, not null | |
+| `updated_at` | timestamptz, not null | Last time the app sent it (`clock_timestamp()`, so the order is exact). |
+
+- **One phone, one account.** Registering is `INSERT ... ON CONFLICT (token) DO UPDATE SET user_id = ...`: a phone someone else used moves to the account that registered it last. It locks the `users` row first, so it can't interleave with removing the account.
+- **At most `PUSH_MAX_PHONES` (10) per account**: after registering, rows beyond the newest 10 are deleted.
+- Deleted when: the phone logs out (`POST /auth/logout` with `push_token`), the password is reset (all of the account's), the account is removed (cascade), or Expo answers `DeviceNotRegistered` for it.
+
+## `users`: new column
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `deletion_reminded_at` | timestamptz, null | When "Your account will be deleted in 3 days" was sent. Cleared by cancelling the deletion. |
+
+The clean-up job reminds each account whose `delete_after` is within `DELETION_REMINDER_DAYS` (3) and not yet reminded, one transaction per account, re-checking under the `users` row lock, like the purge.
+
+## Sending notifications
+
+Nothing is stored about the messages themselves. A service that changes something queues the message on its database session (`app/services/push.py`); a SQLAlchemy `after_commit` hook sends the queue in the background once the transaction commits, and `after_rollback` drops it. So a failed or losing transaction (for example the second of two simultaneous accepts) never notifies anyone.
+
 ## Not built yet (comes later)
 
 - Real SMS sending (the very last step before release).
 - ID verification and the optional "Verified Lock".
-- Certificates, vault, presence, breach events, device tokens, ledger, purchases.
+- Certificates, vault, presence, breach events, ledger, purchases.

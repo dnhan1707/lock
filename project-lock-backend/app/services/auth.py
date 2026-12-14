@@ -14,7 +14,7 @@ from app.core.phone import normalize_phone
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.user import User
 from app.schemas.auth import LoginRequest, PasswordResetRequest, PhoneRequest, SignupRequest, TokenResponse
-from app.services import sms, verification
+from app.services import push, sms, verification
 from app.services.verification import CodeSentResponse
 
 def _invalid_credentials() -> AppError:
@@ -130,6 +130,7 @@ async def password_reset(db: AsyncSession, data: PasswordResetRequest) -> TokenR
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=now)
     )
+    await push.forget_all_tokens(db, user.id)  # this phone connects again after logging in
     tokens = _issue_tokens(db, user.id)
     await db.commit()
     return tokens
@@ -166,13 +167,21 @@ async def refresh(db: AsyncSession, refresh_token: str) -> TokenResponse:
     return tokens
 
 
-async def logout(db: AsyncSession, refresh_token: str) -> None:
-    """Revoke the session. Unknown or already-revoked tokens are ignored, so logout always succeeds."""
+async def logout(db: AsyncSession, refresh_token: str, push_token: str | None = None) -> None:
+    """Revoke the session, and stop notifications to this phone (`push_token`, if the app sends it).
+    Unknown or already-revoked tokens are ignored, so logout always succeeds."""
+    token_hash = security.hash_token(refresh_token)
     await db.execute(
         update(RefreshToken)
-        .where(RefreshToken.token_hash == security.hash_token(refresh_token), RefreshToken.revoked_at.is_(None))
+        .where(RefreshToken.token_hash == token_hash, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
+    if push_token:
+        # Only the account this session belongs to can drop the phone (revoked sessions count: logging
+        # out twice still works).
+        user_id = await db.scalar(select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash))
+        if user_id is not None:
+            await push.forget_token(db, user_id, push_token)
     await db.commit()
 
 

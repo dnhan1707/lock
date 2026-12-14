@@ -53,6 +53,8 @@ class RefreshRequest(BaseModel):
 
 class LogoutRequest(BaseModel):
     refresh_token: str
+    # This phone's push token (Version 4): it stops getting notifications for the account.
+    push_token: str | None = Field(default=None, max_length=200)
 
 
 class TokenResponse(BaseModel):
