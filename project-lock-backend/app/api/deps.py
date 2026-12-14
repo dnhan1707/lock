@@ -1,4 +1,4 @@
-"""Shared route dependencies. Use them as type hints: `async def route(db: DbSession, user: CurrentUser)`."""
+"""Shared route dependencies. Use them as type hints: `async def route(db: DbSession, user: VerifiedUser)`."""
 
 from typing import Annotated
 
@@ -38,3 +38,14 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_verified_user(user: CurrentUser) -> User:
+    """Like CurrentUser, but the phone number must be verified (Version 3)."""
+    if user.phone_verified_at is None:
+        raise AppError(403, "PHONE_NOT_VERIFIED", "Verify your phone number to keep using Project Lock.")
+    return user
+
+
+# Use this for every route except GET /me and the phone-verification routes.
+VerifiedUser = Annotated[User, Depends(get_verified_user)]
