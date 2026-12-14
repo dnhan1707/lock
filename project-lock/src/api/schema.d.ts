@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/signup/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signup Code
+         * @description Signup step 1: send a code to the number. 409 PHONE_TAKEN if it already has an account.
+         */
+        post: operations["signup_code_auth_signup_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/signup": {
         parameters: {
             query?: never;
@@ -30,7 +50,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Signup */
+        /**
+         * Signup
+         * @description Signup step 2: the form plus the code. The account is created with a verified number.
+         */
         post: operations["signup_auth_signup_post"];
         delete?: never;
         options?: never;
@@ -89,6 +112,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password-reset/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Password Reset Code
+         * @description Forgot password, step 1. Same answer whether or not the number has an account.
+         */
+        post: operations["password_reset_code_auth_password_reset_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Password Reset
+         * @description Forgot password, step 2: new password, every other session logged out, logged in here.
+         */
+        post: operations["password_reset_auth_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -105,6 +168,46 @@ export interface paths {
          * @description Remove my account and all my data right away ("Remove now"; free in v2, paid later).
          */
         delete: operations["remove_now_me_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/phone-verification/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Phone Verification
+         * @description Send a code to verify my number (accounts made before Version 3). 409 if already verified.
+         */
+        post: operations["request_phone_verification_me_phone_verification_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/phone-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Phone
+         * @description Enter the code. Afterwards every route works.
+         */
+        post: operations["verify_phone_me_phone_verification_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -518,6 +621,19 @@ export interface components {
              */
             reason: ("own_link" | "not_for_you" | "lock_ended" | "expired" | "closed") | null;
         };
+        /** CodeSentResponse */
+        CodeSentResponse: {
+            /**
+             * Expires In
+             * @description Seconds until the code stops working.
+             */
+            expires_in: number;
+            /**
+             * Resend In
+             * @description Seconds before another code can be asked for.
+             */
+            resend_in: number;
+        };
         /** CurrentBreakupRequestResponse */
         CurrentBreakupRequestResponse: {
             /** @description The latest request on your current lock, or null (not locked, or nobody asked yet). */
@@ -695,6 +811,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Phone Verified
+             * @description False for accounts made before Version 3. Until verified, only GET /me, the /me/phone-verification routes and logging out work; everything else answers 403 PHONE_NOT_VERIFIED.
+             */
+            phone_verified: boolean;
             lock?: components["schemas"]["LockInfo"] | null;
             /** @description A lock that ended and that you have not been shown yet ("Alice ended your lock."). Show it once, then POST /me/lock-ended-notice/dismiss. */
             lock_ended_notice?: components["schemas"]["HistoryEntry"] | null;
@@ -770,6 +891,30 @@ export interface components {
              */
             relationship_id: string;
         };
+        /** PasswordResetRequest */
+        PasswordResetRequest: {
+            /** Phone */
+            phone: string;
+            /** Region */
+            region?: string | null;
+            /**
+             * Code
+             * @description The code from POST /auth/password-reset/code.
+             */
+            code: string;
+            /** New Password */
+            new_password: string;
+        };
+        /**
+         * PhoneRequest
+         * @description Ask for a code for this number (signup or password reset).
+         */
+        PhoneRequest: {
+            /** Phone */
+            phone: string;
+            /** Region */
+            region?: string | null;
+        };
         /** RefreshRequest */
         RefreshRequest: {
             /** Refresh Token */
@@ -787,6 +932,11 @@ export interface components {
             first_name: string;
             /** Last Name */
             last_name: string;
+            /**
+             * Code
+             * @description The code from POST /auth/signup/code.
+             */
+            code: string;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -834,6 +984,11 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VerifyPhoneRequest */
+        VerifyPhoneRequest: {
+            /** Code */
+            code: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -861,6 +1016,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    signup_code_auth_signup_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -995,6 +1183,72 @@ export interface operations {
             };
         };
     };
+    password_reset_code_auth_password_reset_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    password_reset_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_me_me_get: {
         parameters: {
             query?: never;
@@ -1030,6 +1284,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    request_phone_verification_me_phone_verification_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+        };
+    };
+    verify_phone_me_phone_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

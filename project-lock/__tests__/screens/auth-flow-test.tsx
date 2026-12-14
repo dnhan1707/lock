@@ -8,6 +8,7 @@ import { apiError, fakeApi, me, tokens } from '../support/fake-api';
 import { peekStoredTokens, seedStoredTokens } from '../support/memory-storage';
 
 const APP_DIR = 'src/app';
+const CODE_SENT = { expires_in: 600, resend_in: 30 };
 
 async function openApp(initialUrl = '/') {
   await renderRouter(APP_DIR, { initialUrl });
@@ -29,8 +30,9 @@ describe('signed out', () => {
     expect(screen).toHavePathname('/welcome');
   });
 
-  it('signs up and lands on home', async () => {
+  it('signs up with a code and lands on home', async () => {
     const server = fakeApi({
+      'POST /auth/signup/code': { status: 200, body: CODE_SENT },
       'POST /auth/signup': { status: 201, body: tokens() },
       'GET /me': { status: 200, body: me() },
       'GET /invites/current': { status: 200, body: { invite: null } },
@@ -44,6 +46,13 @@ describe('signed out', () => {
     await type('Last name', 'Nguyen');
     await press('Create account');
 
+    // Step 2: the code.
+    expect(await screen.findByText('Enter the code we sent to (415) 555-0100.')).toBeOnTheScreen();
+    expect(server.calls('POST /auth/signup/code')[0].body).toEqual({ phone: '(415) 555-0100' });
+    expect(server.keys()).not.toContain('POST /auth/signup'); // no account until the code is entered
+    await type('Code', 'abc123');
+    await press('Create account');
+
     expect(await screen.findByText('Hi, Alice')).toBeOnTheScreen();
     expect(screen.getByText("You're not locked to anyone yet.")).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
@@ -52,6 +61,7 @@ describe('signed out', () => {
       password: 'correct horse',
       first_name: 'Alice',
       last_name: 'Nguyen',
+      code: 'abc123',
     });
     expect(peekStoredTokens()).not.toBeNull(); // stays logged in after an app restart
   });
@@ -69,7 +79,9 @@ describe('signed out', () => {
   });
 
   it('shows "phone taken" under the phone field', async () => {
-    fakeApi({ 'POST /auth/signup': apiError(409, 'PHONE_TAKEN', 'An account with this phone number already exists.') });
+    fakeApi({
+      'POST /auth/signup/code': apiError(409, 'PHONE_TAKEN', 'An account with this phone number already exists.'),
+    });
     await openApp('/sign-up');
     await type('Phone number', '+1 415 555 0100');
     await type('Password', 'correct horse');
@@ -81,8 +93,9 @@ describe('signed out', () => {
     expect(screen).toHavePathname('/sign-up');
   });
 
-  it('maps server validation errors to their fields', async () => {
+  it('maps server validation errors to their fields, back on the form', async () => {
     fakeApi({
+      'POST /auth/signup/code': { status: 200, body: CODE_SENT },
       'POST /auth/signup': apiError(422, 'VALIDATION_ERROR', 'Request is invalid.', [
         { loc: ['body', 'first_name'], msg: 'String should have at most 50 characters', type: 'string_too_long' },
       ]),
@@ -93,7 +106,10 @@ describe('signed out', () => {
     await type('First name', 'A');
     await type('Last name', 'B');
     await press('Create account');
+    await type('Code', 'abc123');
+    await press('Create account');
     expect(await screen.findByText('String should have at most 50 characters')).toBeOnTheScreen();
+    expect(screen.getByLabelText('First name')).toBeOnTheScreen();
   });
 
   it('signs in', async () => {

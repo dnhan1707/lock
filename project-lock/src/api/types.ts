@@ -25,6 +25,9 @@ export type MyBreakupRequest = Schemas['MyBreakupRequest'];
 export type CurrentBreakupRequestResponse = Schemas['CurrentBreakupRequestResponse'];
 export type BreakupViewResponse = Schemas['BreakupViewResponse'];
 export type DeletionInfo = Schemas['DeletionInfo'];
+export type PhoneRequest = Schemas['PhoneRequest'];
+export type CodeSentResponse = Schemas['CodeSentResponse'];
+export type PasswordResetRequest = Schemas['PasswordResetRequest'];
 
 /** The error body every backend error uses. */
 export type ErrorBody = { code: string; message: string; details?: unknown };

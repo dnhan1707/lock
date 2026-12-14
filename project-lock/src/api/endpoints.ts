@@ -3,6 +3,7 @@ import { api } from './client';
 import type {
   BreakupRequestCreated,
   BreakupViewResponse,
+  CodeSentResponse,
   CurrentBreakupRequestResponse,
   CurrentInviteResponse,
   DeletionInfo,
@@ -15,19 +16,32 @@ import type {
   MeResponse,
   MyBreakupRequest,
   MyInvite,
+  PasswordResetRequest,
+  PhoneRequest,
   SignupRequest,
   TokenResponse,
 } from './types';
 
 export const authApi = {
+  /** Signup step 1: send a code to the number (409 PHONE_TAKEN if it already has an account). */
+  signupCode: (body: PhoneRequest) => api<CodeSentResponse>('POST', '/auth/signup/code', { body, auth: false }),
+  /** Signup step 2: the form plus the code. */
   signup: (body: SignupRequest) => api<TokenResponse>('POST', '/auth/signup', { body, auth: false }),
   login: (body: LoginRequest) => api<TokenResponse>('POST', '/auth/login', { body, auth: false }),
+  /** Forgot password. Step 1 answers the same whether or not the number has an account. */
+  passwordResetCode: (body: PhoneRequest) =>
+    api<CodeSentResponse>('POST', '/auth/password-reset/code', { body, auth: false }),
+  passwordReset: (body: PasswordResetRequest) =>
+    api<TokenResponse>('POST', '/auth/password-reset', { body, auth: false }),
   logout: (refreshToken: string) =>
     api<void>('POST', '/auth/logout', { body: { refresh_token: refreshToken }, auth: false }),
 };
 
 export const meApi = {
   get: () => api<MeResponse>('GET', '/me'),
+  /** Accounts made before v3 verify their number once. */
+  phoneVerificationCode: () => api<CodeSentResponse>('POST', '/me/phone-verification/code'),
+  verifyPhone: (code: string) => api<void>('POST', '/me/phone-verification', { body: { code } }),
   history: () => api<HistoryResponse>('GET', '/me/history'),
   dismissLockEndedNotice: (relationshipId: string) =>
     api<void>('POST', '/me/lock-ended-notice/dismiss', { body: { relationship_id: relationshipId } }),

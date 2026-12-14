@@ -85,6 +85,7 @@ export function me(overrides: Record<string, unknown> = {}) {
     first_name: 'Alice',
     last_name: 'Nguyen',
     created_at: '2026-12-01T10:00:00Z',
+    phone_verified: true,
     lock: null,
     lock_ended_notice: null,
     deletion: null,

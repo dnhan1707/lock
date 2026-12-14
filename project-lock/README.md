@@ -47,7 +47,7 @@ Never edit `src/api/schema.d.ts` by hand.
 src/
 ├── app/                  # screens (Expo Router: every file is a route)
 │   ├── _layout.tsx       # providers + which screens exist when signed in / out
-│   ├── (auth)/           # welcome, sign-in, sign-up (only when signed out)
+│   ├── (auth)/           # welcome, sign-in, sign-up (form, then code), forgot-password (only when signed out)
 │   ├── (app)/            # the app (only when signed in): home = Single or Locked, profile, delete-account
 │   ├── invite/[token].tsx  # opened from an invite link; works signed in or out
 │   ├── breakup/[token].tsx # opened from an "end it together" link; same idea
@@ -62,7 +62,8 @@ src/
 │   └── token-storage.ts  # keychain on phones (token-storage.web.ts: localStorage on web)
 ├── components/ui/        # Screen, Button, TextField, Notice, Card
 ├── components/deletion-banner.tsx  # "will be deleted on …" + Cancel deletion (home and profile)
-├── components/home/      # SingleHome (invite + waiting), LockedHome (+ ending it), LockEndedNotice
+├── components/code/      # CodeField, ResendCode (countdown): shared by every code screen
+├── components/home/      # SingleHome (invite + waiting), LockedHome (+ ending it), LockEndedNotice, VerifyPhone
 ├── hooks/                # useMe (GET /me), use-invites, use-breakups (ending a lock, history), use-account, theme hooks
 ├── links/                # invite/breakup link parsing; the link remembered across sign-in
 ├── lib/                  # small helpers (API errors to form errors, time labels, lock wording)
@@ -81,4 +82,5 @@ __tests__/
 - **Invite and breakup links.** A link opened while logged out is remembered in memory (`src/links/pending-link.ts`); after sign in or sign up, home sends the user back to it.
 - **No push yet, so the app asks.** While an invite or an "end together" request is pending, the app checks its status every 3 seconds and stops once it is answered. While locked, it re-checks `GET /me` every 3 seconds so "Alice ended your lock." appears within seconds. That message is shown once, then dismissed on the server.
 - **Share link** only exists on the device that created the invite (the server stores a hash of the token). After an app restart the waiting screen offers "Get a new link" instead.
+- **Phone codes (no real SMS yet).** Signup, "Forgot password?" and verifying an older account ask for a code. Nothing is texted: the code is the backend's `VERIFICATION_FIXED_CODE` (in the backend `.env`). Accounts made before v3 see only "Verify your phone number" on home until they enter it, because the server refuses everything else until then.
 - **Web** is for development convenience. Tokens are in `localStorage` there; on phones they are in the encrypted keychain.
