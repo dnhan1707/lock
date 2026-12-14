@@ -308,7 +308,7 @@ def test_fixed_code_is_refused_in_production() -> None:
             app_env="production",
             database_url="postgresql+asyncpg://x/y",
             jwt_secret="a" * 40,
-            verification_fixed_code="CHOCOPIE",
+            verification_fixed_code="ANYCODE",
         )
     ok = Settings(
         app_env="production", database_url="postgresql+asyncpg://x/y", jwt_secret="a" * 40, verification_fixed_code=" "
