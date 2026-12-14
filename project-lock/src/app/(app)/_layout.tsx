@@ -1,8 +1,20 @@
 import { Stack } from 'expo-router';
 
+import { Fonts } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
 export default function AppLayout() {
+  const theme = useTheme();
   return (
-    <Stack screenOptions={{ headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerBackButtonDisplayMode: 'minimal',
+        headerTintColor: theme.tint,
+        headerStyle: { backgroundColor: theme.background },
+        headerTitleStyle: { fontFamily: Fonts.heavy, color: theme.text },
+      }}
+    >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />

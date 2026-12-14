@@ -1,17 +1,17 @@
 /** Delete account: in 30 days (can be cancelled), or right away (versions/version2.md, step 6). */
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText, Title } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useRemoveNow, useScheduleDeletion } from '@/hooks/use-account';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
 
 export default function DeleteAccountScreen() {
-  const theme = useTheme();
   const me = useMe();
   const schedule = useScheduleDeletion();
   const removeNow = useRemoveNow();
@@ -37,28 +37,27 @@ export default function DeleteAccountScreen() {
             disabled={busy}
             onPress={() => removeNow.mutate()}
           />
-          <Button title="Keep my account" variant="secondary" disabled={busy} onPress={() => router.back()} />
+          <Button title="Keep my account" variant="ghost" disabled={busy} onPress={() => router.back()} />
         </>
       }
     >
       <View style={styles.container}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-          Delete your account?
-        </Text>
+        <Sticker emoji="🥺" size={110} tone="yellow" />
+        <Title center>Delete your account?</Title>
         {partner ? (
           <Notice message={`Deleting your account ends your lock with ${partner}. ${partner} will be told.`} />
         ) : null}
-        <Text style={[styles.body, { color: theme.text }]}>
+        <AppText center>
           This deletes your account, your history and all your data. You can create a new account with this phone
           number later.
-        </Text>
-        <Text style={[styles.body, { color: theme.textSecondary }]}>
-          <Text style={styles.bold}>Delete in 30 days:</Text> you can still log in and cancel until then. You
+        </AppText>
+        <AppText color="textSecondary">
+          <AppText variant="bodyStrong">Delete in 30 days:</AppText> you can still log in and cancel until then. You
           can&apos;t lock in with anyone meanwhile.
-        </Text>
-        <Text style={[styles.body, { color: theme.textSecondary }]}>
-          <Text style={styles.bold}>Remove now:</Text> everything is gone right away and you are logged out.
-        </Text>
+        </AppText>
+        <AppText color="textSecondary">
+          <AppText variant="bodyStrong">Remove now:</AppText> everything is gone right away and you are logged out.
+        </AppText>
         {failed ? <Notice message={failed.message} /> : null}
       </View>
     </Screen>
@@ -67,7 +66,4 @@ export default function DeleteAccountScreen() {
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.three },
-  title: { fontSize: 28, fontWeight: 700 },
-  body: { fontSize: 17, lineHeight: 24 },
-  bold: { fontWeight: 700 },
 });

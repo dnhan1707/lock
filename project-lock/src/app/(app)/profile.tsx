@@ -5,11 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { HistoryEntry, MeResponse } from '@/api/types';
 import { useAuth } from '@/auth/auth-context';
 import { DeletionBanner } from '@/components/deletion-banner';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
-import { Spacing } from '@/constants/theme';
+import { AppText } from '@/components/ui/text';
+import { Radius, Spacing } from '@/constants/theme';
 import { useHistory } from '@/hooks/use-breakups';
 import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,7 +25,9 @@ export default function ProfileScreen() {
   if (me.isPending) {
     return (
       <Screen>
-        <Text style={{ color: theme.textSecondary }}>Loading…</Text>
+        <AppText color="textSecondary" center>
+          Loading…
+        </AppText>
       </Screen>
     );
   }
@@ -42,21 +45,29 @@ export default function ProfileScreen() {
       footer={
         <>
           {me.data.deletion ? null : (
-            <Button title="Delete account" variant="secondary" onPress={() => router.push('/delete-account')} />
+            <Button title="Delete account" variant="ghost" onPress={() => router.push('/delete-account')} />
           )}
           <Button title="Log out" variant="secondary" onPress={signOut} />
         </>
       }
     >
       <View style={styles.container}>
-        <View>
-          <Text accessibilityRole="header" style={[styles.name, { color: theme.text }]}>
+        <View style={styles.header}>
+          <Avatar name={me.data.first_name} size={96} />
+          <AppText accessibilityRole="header" variant="title" center>
             {me.data.first_name} {me.data.last_name}
-          </Text>
-          <Text style={[styles.muted, { color: theme.textSecondary }]}>{me.data.phone}</Text>
+          </AppText>
+          <AppText color="textSecondary" center>
+            {me.data.phone}
+          </AppText>
+          <View style={[styles.statusPill, { backgroundColor: me.data.lock ? theme.tintSoft : theme.backgroundElement }]}>
+            <Text style={styles.statusEmoji} accessibilityElementsHidden importantForAccessibility="no">
+              {me.data.lock ? '🔒' : '🌱'}
+            </Text>
+            <AppText variant="label">{statusLine(me.data)}</AppText>
+          </View>
         </View>
         {me.data.deletion ? <DeletionBanner deletion={me.data.deletion} /> : null}
-        <Text style={[styles.status, { color: theme.text }]}>{statusLine(me.data)}</Text>
         <History />
       </View>
     </Screen>
@@ -70,20 +81,19 @@ function statusLine(me: MeResponse): string {
 }
 
 function History() {
-  const theme = useTheme();
   const history = useHistory();
 
   return (
     <View style={styles.history}>
-      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.text }]}>
+      <AppText accessibilityRole="header" variant="heading">
         History
-      </Text>
+      </AppText>
       {history.isPending ? (
-        <Text style={{ color: theme.textSecondary }}>Loading…</Text>
+        <AppText color="textSecondary">Loading…</AppText>
       ) : history.isError ? (
         <Notice message={history.error.message} />
       ) : history.data.length === 0 ? (
-        <Text style={[styles.muted, { color: theme.textSecondary }]}>No locks yet.</Text>
+        <AppText color="textSecondary">No locks yet.</AppText>
       ) : (
         history.data.map((entry) => <HistoryRow key={entry.relationship_id} entry={entry} />)
       )}
@@ -99,10 +109,19 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
     ? `${formatDate(entry.locked_at)} – ${formatDate(entry.ended_at)} · ${lasted(entry.locked_at, entry.ended_at)}`
     : `Since ${formatDate(entry.locked_at)}`;
   return (
-    <Card>
-      <Text style={[styles.rowTitle, { color: theme.text }]}>{historyLine(entry)}</Text>
-      <Text style={[styles.muted, { color: theme.textSecondary }]}>{dates}</Text>
-    </Card>
+    <View style={[styles.row, { backgroundColor: theme.surface, shadowColor: theme.shadow }]}>
+      <View style={[styles.rowIcon, { backgroundColor: entry.ended_at ? theme.backgroundElement : theme.tintSoft }]}>
+        <Text style={styles.rowEmoji} accessibilityElementsHidden importantForAccessibility="no">
+          {entry.ended_at ? (entry.ended_by === 'both' ? '🕊️' : '💔') : '🔒'}
+        </Text>
+      </View>
+      <View style={styles.rowText}>
+        <AppText variant="bodyStrong">{historyLine(entry)}</AppText>
+        <AppText variant="small" color="textSecondary">
+          {dates}
+        </AppText>
+      </View>
+    </View>
   );
 }
 
@@ -114,10 +133,30 @@ function lasted(from: string, to: string): string {
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.four },
-  name: { fontSize: 30, fontWeight: 700 },
-  status: { fontSize: 18, fontWeight: 600 },
-  history: { gap: Spacing.two },
-  sectionTitle: { fontSize: 20, fontWeight: 700 },
-  rowTitle: { fontSize: 17, fontWeight: 600 },
-  muted: { fontSize: 15 },
+  header: { alignItems: 'center', gap: Spacing.two },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    marginTop: Spacing.one,
+  },
+  statusEmoji: { fontSize: 16 },
+  history: { gap: Spacing.three },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    borderRadius: Radius.medium,
+    padding: Spacing.three,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
+  },
+  rowIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  rowEmoji: { fontSize: 20 },
+  rowText: { flex: 1, gap: Spacing.half },
 });

@@ -1,12 +1,15 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useAuth } from '@/auth/auth-context';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { Title } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { toFormErrors } from '@/lib/form-errors';
 
@@ -43,9 +46,8 @@ export default function SignInScreen() {
 
   return (
     <Screen footer={<Button title="Sign in" onPress={submit} loading={submitting} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Welcome back
-      </Text>
+      <Sticker emoji="👋" size={88} />
+      <Title center>Welcome back</Title>
       {formError ? <Notice message={formError} /> : null}
       <TextField
         label="Phone number"
@@ -84,6 +86,5 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 30, fontWeight: 700 },
-  link: { fontSize: 16, textAlign: 'center', paddingVertical: 8 },
+  link: { fontFamily: Fonts.heavy, fontSize: 16, textAlign: 'center', paddingVertical: 8 },
 });

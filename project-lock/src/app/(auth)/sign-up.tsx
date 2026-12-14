@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { authApi } from '@/api/endpoints';
 import { useAuth } from '@/auth/auth-context';
@@ -9,7 +9,10 @@ import { ResendCode } from '@/components/code/resend-code';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText, Title } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { codeErrorMessage, retryAfter } from '@/lib/code-errors';
 import { toFormErrors } from '@/lib/form-errors';
@@ -82,9 +85,8 @@ export default function SignUpScreen() {
 
   return (
     <Screen footer={<Button title="Create account" onPress={submit} loading={submitting} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Create your account
-      </Text>
+      <Sticker emoji="✨" size={88} />
+      <Title center>Create your account</Title>
       {formError ? <Notice message={formError} /> : null}
       <TextField
         label="Phone number"
@@ -133,9 +135,7 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 30, fontWeight: 700 },
-  body: { fontSize: 17, lineHeight: 24 },
-  link: { fontSize: 16, textAlign: 'center', paddingVertical: 8 },
+  link: { fontFamily: Fonts.heavy, fontSize: 16, textAlign: 'center', paddingVertical: 8 },
 });
 
 type SignUpCodeProps = {
@@ -147,7 +147,6 @@ type SignUpCodeProps = {
 };
 
 function SignUpCode({ phone, resendIn, onSubmit, onBack }: SignUpCodeProps) {
-  const theme = useTheme();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -171,10 +170,9 @@ function SignUpCode({ phone, resendIn, onSubmit, onBack }: SignUpCodeProps) {
 
   return (
     <Screen footer={<Button title="Create account" onPress={submit} loading={submitting} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Check your phone
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>Enter the code we sent to {phone}.</Text>
+      <Sticker emoji="📱" size={88} />
+      <Title center>Check your phone</Title>
+      <AppText color="textSecondary" center>Enter the code we sent to {phone}.</AppText>
       <CodeField
         value={code}
         onChangeText={(text) => {

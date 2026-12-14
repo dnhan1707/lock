@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import type { LockInfo, MeResponse, MyBreakupRequest } from '@/api/types';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
-import { Spacing } from '@/constants/theme';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText } from '@/components/ui/text';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import {
   useCancelBreakupRequest,
   useCreateBreakupRequest,
@@ -24,15 +27,27 @@ export function LockedHome({ me, lock }: { me: MeResponse; lock: LockInfo }) {
 
   return (
     <View style={styles.container}>
-      <Card>
-        <Text style={styles.lockIcon} accessibilityElementsHidden importantForAccessibility="no">
-          🔒
-        </Text>
-        <Text accessibilityRole="header" style={[styles.names, { color: theme.text }]}>
+      <Card tone="pink">
+        <View style={styles.couple}>
+          <Avatar name={me.first_name} size={88} />
+          <View style={[styles.heart, { backgroundColor: theme.surface }]}>
+            <Text style={styles.heartEmoji} accessibilityElementsHidden importantForAccessibility="no">
+              🔒
+            </Text>
+          </View>
+          <Avatar name={lock.partner.first_name} size={88} />
+        </View>
+        <AppText accessibilityRole="header" variant="title" center>
           {me.first_name} & {lock.partner.first_name}
-        </Text>
-        <Text style={[styles.counter, { color: theme.tint }]}>{lockedForLabel(lock.locked_at, now)}</Text>
-        <Text style={[styles.since, { color: theme.textSecondary }]}>Since {formatDate(lock.locked_at)}</Text>
+        </AppText>
+        <AppText variant="display" color="tint" center>
+          {lockedForLabel(lock.locked_at, now)}
+        </AppText>
+        <View style={[styles.sincePill, { backgroundColor: theme.surface }]}>
+          <AppText variant="label" color="textSecondary">
+            Since {formatDate(lock.locked_at)}
+          </AppText>
+        </View>
       </Card>
 
       <EndLock partnerName={lock.partner.first_name} request={request.data ?? null} />
@@ -41,7 +56,6 @@ export function LockedHome({ me, lock }: { me: MeResponse; lock: LockInfo }) {
 }
 
 function EndLock({ partnerName, request }: { partnerName: string; request: MyBreakupRequest | null }) {
-  const theme = useTheme();
   const end = useEndLock();
   const ask = useCreateBreakupRequest();
   const [confirming, setConfirming] = useState(false);
@@ -53,13 +67,16 @@ function EndLock({ partnerName, request }: { partnerName: string; request: MyBre
   if (confirming) {
     return (
       <Card>
-        <Text style={[styles.cardTitle, { color: theme.text }]}>End your lock with {partnerName}?</Text>
-        <Text style={[styles.body, { color: theme.textSecondary }]}>
+        <Sticker emoji="💔" size={88} />
+        <AppText variant="heading" center>
+          End your lock with {partnerName}?
+        </AppText>
+        <AppText color="textSecondary" center>
           {partnerName} will be told. This can&apos;t be undone.
-        </Text>
+        </AppText>
         {end.isError ? <Notice message={end.error.message} /> : null}
         <Button title="End lock" variant="danger" loading={end.isPending} onPress={() => end.mutate()} />
-        <Button title="Cancel" variant="secondary" disabled={end.isPending} onPress={() => setConfirming(false)} />
+        <Button title="Cancel" variant="ghost" disabled={end.isPending} onPress={() => setConfirming(false)} />
       </Card>
     );
   }
@@ -74,7 +91,7 @@ function EndLock({ partnerName, request }: { partnerName: string; request: MyBre
       ) : null}
       {ask.isError ? <Notice message={ask.error.message} /> : null}
       <Button title="End lock together" variant="secondary" loading={ask.isPending} onPress={() => ask.mutate()} />
-      <Button title="End lock" variant="secondary" onPress={() => setConfirming(true)} />
+      <Button title="End lock" variant="ghost" onPress={() => setConfirming(true)} />
     </View>
   );
 }
@@ -100,37 +117,56 @@ function WaitingForPartner({ partnerName, request }: { partnerName: string; requ
 
   return (
     <Card>
-      <Text style={[styles.cardTitle, { color: theme.text }]}>Waiting for {partnerName} to agree</Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>{timeLeftLabel(request.expires_at, now)}</Text>
+      <Sticker emoji="🤝" size={88} tone="yellow" />
+      <AppText variant="heading" center>
+        Waiting for {partnerName} to agree
+      </AppText>
+      <AppText color="textSecondary" center>
+        {timeLeftLabel(request.expires_at, now)}
+      </AppText>
       {link ? (
         <>
-          <Text selectable testID="breakup-link" style={[styles.link, { color: theme.text }]}>
-            {link}
-          </Text>
+          <View style={[styles.linkBox, { borderColor: theme.tint, backgroundColor: theme.tintSoft }]}>
+            <AppText selectable testID="breakup-link" style={styles.link} center>
+              {link}
+            </AppText>
+          </View>
           <Button title="Share link" onPress={share} />
         </>
       ) : (
         <>
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
+          <AppText color="textSecondary" center>
             This request was created earlier, so its link can&apos;t be shown again. Get a new link to share.
-          </Text>
+          </AppText>
           <Button title="Get a new link" loading={ask.isPending} onPress={() => ask.mutate()} />
         </>
       )}
       {cancel.isError ? <Notice message={cancel.error.message} /> : null}
-      <Button title="Cancel request" variant="secondary" loading={cancel.isPending} onPress={() => cancel.mutate()} />
+      <Button title="Cancel request" variant="ghost" loading={cancel.isPending} onPress={() => cancel.mutate()} />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.five },
-  lockIcon: { fontSize: 48, textAlign: 'center' },
-  names: { fontSize: 30, fontWeight: 700, textAlign: 'center' },
-  counter: { fontSize: 20, fontWeight: 600, textAlign: 'center' },
-  since: { fontSize: 15, textAlign: 'center' },
+  couple: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  heart: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginHorizontal: -10,
+    zIndex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heartEmoji: { fontSize: 22 },
+  sincePill: {
+    alignSelf: 'center',
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+  },
   actions: { gap: Spacing.two },
-  cardTitle: { fontSize: 20, fontWeight: 700 },
-  body: { fontSize: 17, lineHeight: 24 },
-  link: { fontSize: 14, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
+  linkBox: { borderWidth: 2, borderStyle: 'dashed', borderRadius: Radius.medium, padding: Spacing.three },
+  link: { fontFamily: Fonts.bold, fontSize: 14 },
 });

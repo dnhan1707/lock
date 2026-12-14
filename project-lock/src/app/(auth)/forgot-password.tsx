@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import { authApi } from '@/api/endpoints';
 import { useAuth } from '@/auth/auth-context';
@@ -8,8 +7,9 @@ import { ResendCode } from '@/components/code/resend-code';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText, Title } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { useTheme } from '@/hooks/use-theme';
 import { codeErrorMessage } from '@/lib/code-errors';
 import { toFormErrors } from '@/lib/form-errors';
 
@@ -33,7 +33,6 @@ function PhoneStep({
   onChangePhone: (phone: string) => void;
   onSent: (resendIn: number) => void;
 }) {
-  const theme = useTheme();
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -58,12 +57,11 @@ function PhoneStep({
 
   return (
     <Screen footer={<Button title="Send code" onPress={submit} loading={submitting} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Forgot your password?
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Sticker emoji="🔑" size={88} />
+      <Title center>Forgot your password?</Title>
+      <AppText color="textSecondary" center>
         Enter your phone number and we&apos;ll text you a code to set a new one.
-      </Text>
+      </AppText>
       {formError ? <Notice message={formError} /> : null}
       <TextField
         label="Phone number"
@@ -84,7 +82,6 @@ function PhoneStep({
 }
 
 function NewPasswordStep({ phone, resendIn, onBack }: { phone: string; resendIn: number; onBack: () => void }) {
-  const theme = useTheme();
   const { resetPassword } = useAuth();
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -119,12 +116,11 @@ function NewPasswordStep({ phone, resendIn, onBack }: { phone: string; resendIn:
 
   return (
     <Screen footer={<Button title="Save new password" onPress={submit} loading={submitting} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Check your phone
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Sticker emoji="📱" size={88} />
+      <Title center>Check your phone</Title>
+      <AppText color="textSecondary" center>
         If {phone} has an account, we sent it a code.
-      </Text>
+      </AppText>
       {formError ? <Notice message={formError} /> : null}
       <CodeField
         value={code}
@@ -162,7 +158,3 @@ function NewPasswordStep({ phone, resendIn, onBack }: { phone: string; resendIn:
   );
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 30, fontWeight: 700 },
-  body: { fontSize: 17, lineHeight: 24 },
-});

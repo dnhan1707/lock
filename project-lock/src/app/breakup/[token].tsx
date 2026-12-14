@@ -4,7 +4,7 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/client';
 import type { BreakupViewResponse } from '@/api/types';
@@ -13,9 +13,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useAgreeBreakup, useBreakupView, useDeclineBreakup } from '@/hooks/use-breakups';
-import { useTheme } from '@/hooks/use-theme';
 import { setPendingLink } from '@/links/pending-link';
 
 export default function BreakupRoute() {
@@ -36,7 +37,6 @@ export default function BreakupRoute() {
 const goHome = () => router.replace('/');
 
 function BreakupScreen({ token }: { token: string }) {
-  const theme = useTheme();
   const view = useBreakupView(token);
   const agree = useAgreeBreakup(token);
   const decline = useDeclineBreakup(token);
@@ -45,7 +45,9 @@ function BreakupScreen({ token }: { token: string }) {
   if (view.isPending) {
     return (
       <Screen centered>
-        <Text style={{ color: theme.textSecondary }}>Loading…</Text>
+        <AppText color="textSecondary" center>
+          Loading…
+        </AppText>
       </Screen>
     );
   }
@@ -63,10 +65,10 @@ function BreakupScreen({ token }: { token: string }) {
   const sender = view.data.sender;
 
   if (agree.isSuccess) {
-    return <Outcome title={`You and ${sender.first_name} ended your lock together.`} />;
+    return <Outcome emoji="🕊️" title={`You and ${sender.first_name} ended your lock together.`} />;
   }
   if (decline.isSuccess) {
-    return <Outcome title={`You said no. Your lock with ${sender.first_name} continues.`} />;
+    return <Outcome emoji="💞" title={`You said no. Your lock with ${sender.first_name} continues.`} />;
   }
   if (!view.data.can_agree) {
     return <Outcome title={cannotAgreeMessage(view.data)} />;
@@ -77,17 +79,16 @@ function BreakupScreen({ token }: { token: string }) {
   return (
     <Screen centered>
       <Card>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+        <Sticker emoji="🤝" size={110} tone="yellow" />
+        <AppText accessibilityRole="header" variant="title" center>
           {sender.first_name} wants to end your lock together.
-        </Text>
+        </AppText>
         {failed ? <Notice message={failed.message} /> : null}
         {confirming ? (
           <View style={styles.actions}>
-            <Text style={[styles.warning, { color: theme.text }]}>
-              This ends your lock with {sender.first_name}. This can&apos;t be undone.
-            </Text>
+            <AppText center>This ends your lock with {sender.first_name}. This can&apos;t be undone.</AppText>
             <Button title="Yes, end it" variant="danger" loading={agree.isPending} onPress={() => agree.mutate()} />
-            <Button title="Go back" variant="secondary" disabled={agree.isPending} onPress={() => setConfirming(false)} />
+            <Button title="Go back" variant="ghost" disabled={agree.isPending} onPress={() => setConfirming(false)} />
           </View>
         ) : (
           <View style={styles.actions}>
@@ -116,19 +117,17 @@ function cannotAgreeMessage(view: BreakupViewResponse): string {
   }
 }
 
-function Outcome({ title }: { title: string }) {
-  const theme = useTheme();
+function Outcome({ title, emoji = '💌' }: { title: string; emoji?: string }) {
   return (
     <Screen centered footer={<Button title="Go home" onPress={goHome} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+      <Sticker emoji={emoji} size={120} />
+      <AppText accessibilityRole="header" variant="title" center>
         {title}
-      </Text>
+      </AppText>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: 700, lineHeight: 34 },
   actions: { gap: Spacing.two },
-  warning: { fontSize: 17, lineHeight: 24 },
 });

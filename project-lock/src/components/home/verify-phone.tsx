@@ -1,7 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-
 import { isApiError } from '@/api/client';
 import { meApi } from '@/api/endpoints';
 import type { MeResponse } from '@/api/types';
@@ -9,8 +7,9 @@ import { CodeField } from '@/components/code/code-field';
 import { ResendCode } from '@/components/code/resend-code';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText, Title } from '@/components/ui/text';
 import { ME_KEY } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
 import { codeErrorMessage, retryAfter } from '@/lib/code-errors';
 
 /**
@@ -18,7 +17,6 @@ import { codeErrorMessage, retryAfter } from '@/lib/code-errors';
  * so home shows only this.
  */
 export function VerifyPhone({ me }: { me: MeResponse }) {
-  const theme = useTheme();
   const queryClient = useQueryClient();
   const [resendIn, setResendIn] = useState<number | null>(null); // null: no code asked for yet
   const [code, setCode] = useState('');
@@ -60,12 +58,11 @@ export function VerifyPhone({ me }: { me: MeResponse }) {
 
   return (
     <>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Verify your phone number
-      </Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>
+      <Sticker emoji="📱" size={110} />
+      <Title center>Verify your phone number</Title>
+      <AppText color="textSecondary" center>
         To keep using Lock, confirm that {me.phone} is yours. You only do this once.
-      </Text>
+      </AppText>
       {resendIn === null ? (
         <>
           {error ? <Notice message={error} /> : null}
@@ -96,8 +93,3 @@ export function VerifyPhone({ me }: { me: MeResponse }) {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { fontSize: 30, fontWeight: 700 },
-  body: { fontSize: 17, lineHeight: 24 },
-});

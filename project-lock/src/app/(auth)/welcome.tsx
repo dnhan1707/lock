@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { usePendingLink } from '@/links/pending-link';
 
 export default function WelcomeScreen() {
-  const theme = useTheme();
   const pendingLink = usePendingLink();
   return (
     <Screen
@@ -22,15 +22,13 @@ export default function WelcomeScreen() {
       }
     >
       <View style={styles.hero}>
-        <Text style={styles.icon} accessibilityElementsHidden importantForAccessibility="no">
-          🔒
-        </Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+        <Sticker emoji="🔐" size={140} />
+        <AppText accessibilityRole="header" variant="display" center>
           Lock
-        </Text>
-        <Text style={[styles.tagline, { color: theme.textSecondary }]}>
+        </AppText>
+        <AppText variant="body" color="textSecondary" center style={styles.tagline}>
           Lock in with your person. One partner, for real.
-        </Text>
+        </AppText>
       </View>
       {pendingLink ? (
         <Notice
@@ -47,8 +45,6 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: Spacing.two },
-  icon: { fontSize: 64 },
-  title: { fontSize: 44, fontWeight: 700 },
-  tagline: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  hero: { alignItems: 'center', gap: Spacing.three },
+  tagline: { fontSize: 19, lineHeight: 27, maxWidth: 300 },
 });
