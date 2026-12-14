@@ -82,7 +82,7 @@ Create an account and log in. **Since v3** this needs a `code` from [`POST /auth
 
 Request:
 ```json
-{ "phone": "(415) 555-0100", "region": "US", "password": "at least 8 chars", "first_name": "Alice", "last_name": "Nguyen", "code": "CHOCOPIE" }
+{ "phone": "(415) 555-0100", "region": "US", "password": "at least 8 chars", "first_name": "Alice", "last_name": "Nguyen", "code": "<the code>" }
 ```
 - `region` is optional (default `US`). Ignored when `phone` starts with `+`.
 - `password`: 8 to 128 characters.
@@ -485,7 +485,7 @@ Errors: `422 INVALID_PHONE`, `503 VERIFICATION_UNAVAILABLE`.
 ### `POST /auth/password-reset`
 
 ```json
-{ "phone": "(415) 555-0100", "region": "US", "code": "CHOCOPIE", "new_password": "at least 8 chars" }
+{ "phone": "(415) 555-0100", "region": "US", "code": "<the code>", "new_password": "at least 8 chars" }
 ```
 Sets the new password, **logs out every other session** (their refresh tokens stop working), marks the number verified, and logs in here. A pending account deletion is kept.
 
@@ -512,6 +512,6 @@ No body. Sends a code to your number. Errors: `409 PHONE_ALREADY_VERIFIED`, `429
 
 ### `POST /me/phone-verification`
 
-Body: `{ "code": "CHOCOPIE" }`. Response `204`; afterwards every route works. Calling it when already verified also answers `204`.
+Body: `{ "code": "<the code>" }`. Response `204`; afterwards every route works. Calling it when already verified also answers `204`.
 
 Errors: `400 INVALID_CODE`, `400 CODE_EXPIRED`, `400 TOO_MANY_ATTEMPTS`.
