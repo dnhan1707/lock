@@ -223,6 +223,20 @@ Constraint: **unique `(phone, purpose)`**. Asking for a code is one `INSERT ... 
 
 **No real SMS yet.** Every code is `VERIFICATION_FIXED_CODE` from `.env`; nothing is sent. Real SMS replaces `app/services/sms.py` only.
 
+## `phone_lookups`
+
+Migration `a6a83f352e77_v3_phone_lookups`. One row per "look someone up", only to enforce **30 per user per hour**.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `searcher_id` | uuid FK → users, not null | Who searched. **Which number was searched is not stored.** |
+| `created_at` | timestamptz, not null | |
+
+Index `(searcher_id, created_at)`. A search locks the searcher's `users` row, counts their rows from the last hour, then inserts one, so simultaneous searches can't pass the limit. Rows older than a day are deleted by the clean-up job; a removed account's rows go with it.
+
+The lookup itself reads `users` and the history (`relationships` + `relationship_members`), and returns only status, the current lock's start, and the length of each ended lock.
+
 ## Not built yet (comes later)
 
 - Real SMS sending (the very last step before release).

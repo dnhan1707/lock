@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     verification_max_attempts: int = 5
     verification_resend_seconds: int = 30
 
+    # Looking someone up by phone number (Version 3): searches allowed per user per hour.
+    lookups_per_hour: int = 30
+
     @field_validator("verification_fixed_code")
     @classmethod
     def _blank_means_unset(cls, value: str | None) -> str | None:

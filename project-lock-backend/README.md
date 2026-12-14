@@ -43,7 +43,7 @@ Stop everything with `docker compose down`. To wipe the database volume and star
 1. `db` starts PostgreSQL 17 and waits until it is healthy.
 2. `migrate` runs `alembic upgrade head` and exits. If it fails, the API does not start.
 3. `api` starts uvicorn with `--reload`, so code changes apply without a rebuild.
-4. Inside the API, a background task removes accounts whose scheduled deletion date has passed, every `PURGE_INTERVAL_SECONDS` (default 1 hour; `0` turns it off). To run it once by hand: `docker compose run --rm api python -m app.jobs.purge`.
+4. Inside the API, a background task removes accounts whose scheduled deletion date has passed (and forgets lookup records older than a day), every `PURGE_INTERVAL_SECONDS` (default 1 hour; `0` turns it off). To run it once by hand: `docker compose run --rm api python -m app.jobs.purge`.
 
 ## Phone codes (no real SMS yet)
 

@@ -21,6 +21,7 @@ from app.core.errors import AppError
 from app.db.models.breakup_request import BreakupRequest
 from app.db.models.invite import Invite
 from app.db.models.phone_code import PhoneCode
+from app.db.models.phone_lookup import PhoneLookup
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.relationship import Relationship, RelationshipMember
 from app.db.models.user import User
@@ -112,6 +113,7 @@ async def _remove(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
     await _end_lock_if_any(db, user_id, now)
 
     await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user_id))
+    await db.execute(delete(PhoneLookup).where(PhoneLookup.searcher_id == user_id))
     await db.execute(delete(Invite).where(or_(Invite.sender_id == user_id, Invite.responder_id == user_id)))
     await db.execute(delete(BreakupRequest).where(BreakupRequest.sender_id == user_id))
     # The ex's history keeps "<deleted account> ended the lock with you": ended_by just loses the name.

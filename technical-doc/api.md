@@ -53,6 +53,7 @@ Every error, from any route, has this shape:
 | `CODE_EXPIRED` | 400 | The code is older than 10 minutes. Ask for a new one. |
 | `TOO_MANY_ATTEMPTS` | 400 | 5 wrong tries: this code no longer works. Ask for a new one. |
 | `CODE_RECENTLY_SENT` | 429 | A code was sent less than 30 seconds ago. `details.retry_after` is the wait in seconds. |
+| `TOO_MANY_LOOKUPS` | 429 | More than 30 lookups in the last hour. `details.retry_after` is the wait in seconds. |
 | `VERIFICATION_UNAVAILABLE` | 503 | Codes are switched off on this server (`VERIFICATION_FIXED_CODE` is empty). |
 | `NOT_FOUND`, `METHOD_NOT_ALLOWED`, ... | 4xx | Framework errors use the HTTP status name as the code. |
 
@@ -451,6 +452,7 @@ Spec: [versions/version3.md](../versions/version3.md). Phone codes: signup, veri
 | POST | `/auth/password-reset` | no | Done |
 | POST | `/me/phone-verification/code` | yes | Done |
 | POST | `/me/phone-verification` | yes | Done |
+| GET | `/users/lookup` | yes | Done |
 
 ### Codes: how they work
 
@@ -515,3 +517,29 @@ No body. Sends a code to your number. Errors: `409 PHONE_ALREADY_VERIFIED`, `429
 Body: `{ "code": "<the code>" }`. Response `204`; afterwards every route works. Calling it when already verified also answers `204`.
 
 Errors: `400 INVALID_CODE`, `400 CODE_EXPIRED`, `400 TOO_MANY_ATTEMPTS`.
+
+### `GET /users/lookup`
+
+Look someone up by their full phone number: `GET /users/lookup?phone=%2B14155550100` (`region` optional, as in signup). Encode the number: a raw `+` in a URL means a space.
+
+Response `200`:
+```json
+{
+  "profile": {
+    "first_name": "Bob",
+    "last_name": "Tran",
+    "status": "locked",
+    "locked_since": "2026-12-01T10:00:00Z",
+    "past_locks": [{ "lasted_days": 120 }, { "lasted_days": 14 }],
+    "is_me": false
+  }
+}
+```
+- `profile` is `null` when no account has this number.
+- `past_locks`: ended locks, newest first, only how long each lasted (`0` = less than a day). **Never** the partner, who ended it, or when. The current lock is only `status` and `locked_since`.
+- `is_me`: you looked up your own number ("This is what others see").
+- Accounts with deletion pending are found; removed accounts are not. Locks with people who later deleted their account still count.
+- Only verified users can search (`403 PHONE_NOT_VERIFIED`). Anyone can be found.
+- **30 lookups per hour per user** (`LOOKUPS_PER_HOUR`), counted only for valid numbers. Then `429 TOO_MANY_LOOKUPS` with `details.retry_after`.
+
+Errors: `422 INVALID_PHONE`, `429 TOO_MANY_LOOKUPS`, `403 PHONE_NOT_VERIFIED`.
