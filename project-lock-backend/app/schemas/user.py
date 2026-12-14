@@ -48,6 +48,10 @@ class MeResponse(BaseModel):
     first_name: str
     last_name: str
     created_at: datetime
+    phone_verified: bool = Field(
+        description="False for accounts made before Version 3. Until verified, only GET /me, the "
+        "/me/phone-verification routes and logging out work; everything else answers 403 PHONE_NOT_VERIFIED."
+    )
     lock: LockInfo | None = None
     lock_ended_notice: HistoryEntry | None = Field(
         default=None,

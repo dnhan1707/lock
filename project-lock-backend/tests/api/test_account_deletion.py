@@ -12,7 +12,7 @@ from app.db.models.refresh_token import RefreshToken
 from app.db.models.relationship import Relationship
 from app.db.models.user import User
 from app.services.accounts import purge_due_accounts
-from tests.conftest import PASSWORD, NewUserFn, TestUser
+from tests.conftest import CODE, PASSWORD, NewUserFn, TestUser
 
 
 async def _lock(client: httpx.AsyncClient, a: TestUser, b: TestUser) -> str:
@@ -156,8 +156,10 @@ async def test_remove_now_deletes_everything_and_frees_the_phone(
     assert login.json()["code"] == "INVALID_CREDENTIALS"
 
     # The same phone can sign up again, as a brand-new account with no history.
+    assert (await client.post("/auth/signup/code", json={"phone": phone})).status_code == 200
     resp = await client.post(
-        "/auth/signup", json={"phone": phone, "password": PASSWORD, "first_name": "Alice", "last_name": "A"}
+        "/auth/signup",
+        json={"phone": phone, "password": PASSWORD, "first_name": "Alice", "last_name": "A", "code": CODE},
     )
     assert resp.status_code == 201
     again = await client.get("/me/history", headers={"Authorization": f"Bearer {resp.json()['access_token']}"})

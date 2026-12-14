@@ -40,7 +40,18 @@ async def test_me_single(client: httpx.AsyncClient, signup: SignupFn) -> None:
     assert resp.status_code == 200
     body = resp.json()
     # No password_hash.
-    assert set(body) == {"id", "phone", "first_name", "last_name", "created_at", "lock", "lock_ended_notice", "deletion"}
+    assert set(body) == {
+        "id",
+        "phone",
+        "first_name",
+        "last_name",
+        "created_at",
+        "phone_verified",
+        "lock",
+        "lock_ended_notice",
+        "deletion",
+    }
+    assert body["phone_verified"] is True
     assert body["phone"] == "+14155550100"
     assert (body["first_name"], body["last_name"]) == ("Alice", "Nguyen")
     assert body["lock"] is None

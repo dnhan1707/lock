@@ -47,6 +47,13 @@ Every error, from any route, has this shape:
 | `BREAKUP_LINK_CLOSED` | 409 | The breakup link was declined, cancelled, or replaced. |
 | `DELETION_PENDING` | 409 | Your account is scheduled for deletion, so you can't send or accept invites. Cancel the deletion first. |
 | `NO_DELETION_PENDING` | 409 | Cancel deletion was called but nothing is scheduled. |
+| `PHONE_NOT_VERIFIED` | 403 | Your account hasn't verified its phone number (made before v3). Only `GET /me`, the phone-verification routes and auth routes work. |
+| `PHONE_ALREADY_VERIFIED` | 409 | Asked for a verification code, but the number is already verified. |
+| `INVALID_CODE` | 400 | The code is wrong, or there is no code waiting for this number. `details.attempts_left` when a code was waiting. |
+| `CODE_EXPIRED` | 400 | The code is older than 10 minutes. Ask for a new one. |
+| `TOO_MANY_ATTEMPTS` | 400 | 5 wrong tries: this code no longer works. Ask for a new one. |
+| `CODE_RECENTLY_SENT` | 429 | A code was sent less than 30 seconds ago. `details.retry_after` is the wait in seconds. |
+| `VERIFICATION_UNAVAILABLE` | 503 | Codes are switched off on this server (`VERIFICATION_FIXED_CODE` is empty). |
 | `NOT_FOUND`, `METHOD_NOT_ALLOWED`, ... | 4xx | Framework errors use the HTTP status name as the code. |
 
 # API lists
@@ -71,19 +78,20 @@ Every error, from any route, has this shape:
 
 ### `POST /auth/signup`
 
-Create an account and log in.
+Create an account and log in. **Since v3** this needs a `code` from [`POST /auth/signup/code`](#post-authsignupcode) first.
 
 Request:
 ```json
-{ "phone": "(415) 555-0100", "region": "US", "password": "at least 8 chars", "first_name": "Alice", "last_name": "Nguyen" }
+{ "phone": "(415) 555-0100", "region": "US", "password": "at least 8 chars", "first_name": "Alice", "last_name": "Nguyen", "code": "CHOCOPIE" }
 ```
 - `region` is optional (default `US`). Ignored when `phone` starts with `+`.
 - `password`: 8 to 128 characters.
 - `first_name`, `last_name`: 1 to 50 characters, surrounding spaces are trimmed.
+- `code` (v3): the code sent to the phone. The account is created with a verified number.
 
 Response `201`: a [token pair](#token-pair).
 
-Errors: `409 PHONE_TAKEN`, `422 INVALID_PHONE`, `422 VALIDATION_ERROR`.
+Errors: `409 PHONE_TAKEN`, `422 INVALID_PHONE`, `422 VALIDATION_ERROR`, and the [code errors](#codes-how-they-work).
 
 ### `POST /auth/login`
 
@@ -430,3 +438,80 @@ Cancel the scheduled deletion. The account stays exactly as it is (an ended lock
 
 Remove the account and all its data now, whether or not a deletion is scheduled. Ends the lock first if there is one. Response `204`; afterwards the access token and refresh token no longer work (`401`).
 
+
+## Version 3
+
+Spec: [versions/version3.md](../versions/version3.md). Phone codes: signup, verifying an existing account, forgot password.
+
+| Method | Path | Auth | Status |
+| --- | --- | --- | --- |
+| POST | `/auth/signup/code` | no | Done |
+| POST | `/auth/signup` (now needs `code`) | no | Done |
+| POST | `/auth/password-reset/code` | no | Done |
+| POST | `/auth/password-reset` | no | Done |
+| POST | `/me/phone-verification/code` | yes | Done |
+| POST | `/me/phone-verification` | yes | Done |
+
+### Codes: how they work
+
+Every flow is the same two steps: **ask for a code**, then **send it back** with the request it unlocks.
+
+- **No real SMS yet.** Every code is the value of `VERIFICATION_FIXED_CODE` in the backend `.env`, and nothing is sent. Empty means codes are off (`503 VERIFICATION_UNAVAILABLE`). The server refuses to start with it set in production.
+- Upper or lower case both work; spaces around the code are ignored.
+- A code works for **10 minutes** and allows **5 wrong tries** (`400 INVALID_CODE` with `details.attempts_left`, then `400 TOO_MANY_ATTEMPTS`). Expired: `400 CODE_EXPIRED`.
+- Another code can be asked for after **30 seconds** (`429 CODE_RECENTLY_SENT`, `details.retry_after`). The new code replaces the old one and the tries start over.
+- A code works once, and only for the flow it was asked for (a reset code can't verify, and so on).
+
+"Ask for a code" answers `200`:
+```json
+{ "expires_in": 600, "resend_in": 30 }
+```
+The app uses `resend_in` for the resend countdown.
+
+### `POST /auth/signup/code`
+
+Body: `{ "phone": "(415) 555-0100", "region": "US" }` (`region` optional). Sends a signup code. Nothing else is stored: the account is created by `POST /auth/signup` with the code.
+
+Errors: `409 PHONE_TAKEN` (checked here so the app can say it before the code screen), `422 INVALID_PHONE`, `429 CODE_RECENTLY_SENT`, `503 VERIFICATION_UNAVAILABLE`.
+
+If two people sign up with the same number at once, the first to send the code back gets the account; the other gets `409 PHONE_TAKEN`.
+
+### `POST /auth/password-reset/code`
+
+Body: `{ "phone": "...", "region": "US" }`. Always answers `200` with the same body, whether or not the number has an account (and asking again too soon also answers `200`, without sending). So this route can't be used to find out who is signed up.
+
+Errors: `422 INVALID_PHONE`, `503 VERIFICATION_UNAVAILABLE`.
+
+### `POST /auth/password-reset`
+
+```json
+{ "phone": "(415) 555-0100", "region": "US", "code": "CHOCOPIE", "new_password": "at least 8 chars" }
+```
+Sets the new password, **logs out every other session** (their refresh tokens stop working), marks the number verified, and logs in here. A pending account deletion is kept.
+
+Response `200`: a [token pair](#token-pair).
+
+Errors: `400 INVALID_CODE` (also for a number with no account, or an invalid number), `400 CODE_EXPIRED`, `400 TOO_MANY_ATTEMPTS`, `422 VALIDATION_ERROR` (password rules).
+
+### Verifying an existing account
+
+Accounts made before v3 have `phone_verified: false` in `GET /me`. Until they verify, every route answers `403 PHONE_NOT_VERIFIED`, except:
+- `GET /me`, so the app knows to show "Verify your phone number";
+- `POST /me/phone-verification/code` and `POST /me/phone-verification`;
+- the `/auth/*` routes (logging out, refreshing).
+
+Their lock (if any) is untouched.
+
+### `GET /me` (Version 3 addition)
+
+Adds `phone_verified` (boolean). New accounts are always `true`.
+
+### `POST /me/phone-verification/code`
+
+No body. Sends a code to your number. Errors: `409 PHONE_ALREADY_VERIFIED`, `429 CODE_RECENTLY_SENT`, `503 VERIFICATION_UNAVAILABLE`.
+
+### `POST /me/phone-verification`
+
+Body: `{ "code": "CHOCOPIE" }`. Response `204`; afterwards every route works. Calling it when already verified also answers `204`.
+
+Errors: `400 INVALID_CODE`, `400 CODE_EXPIRED`, `400 TOO_MANY_ATTEMPTS`.

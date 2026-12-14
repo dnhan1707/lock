@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import DbSession, VerifiedUser
 from app.core.config import settings
 from app.core.errors import AppError
 from app.services import breakups as breakup_service
@@ -18,6 +18,6 @@ router = APIRouter(prefix="/dev", tags=["dev"], dependencies=[Depends(_refuse_in
 
 
 @router.post("/unlock", status_code=status.HTTP_204_NO_CONTENT)
-async def unlock(user: CurrentUser, db: DbSession) -> None:
+async def unlock(user: VerifiedUser, db: DbSession) -> None:
     """End your current lock (same as POST /lock/end). Kept for scripts and tests from v1."""
     await breakup_service.end_lock_alone(db, user)

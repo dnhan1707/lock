@@ -34,7 +34,7 @@ erDiagram
 | `password_hash` | text, not null | argon2 (or bcrypt). Never the plain password. |
 | `first_name` | text, not null | |
 | `last_name` | text, not null | |
-| `phone_verified_at` | timestamptz, null | Always null in v1. Set when SMS verification arrives. |
+| `phone_verified_at` | timestamptz, null | Null in v1 and v2. From v3, set when the user enters a phone code (signup, verifying, or password reset). Null = must verify before using the app. |
 | `created_at`, `updated_at` | timestamptz, not null | |
 
 There is **no `is_locked_with` column**. "Who am I locked with" comes from `relationship_members` (see below), for two reasons:
@@ -197,10 +197,34 @@ Constraint: `CHECK ((deletion_requested_at IS NULL) = (delete_after IS NULL))`.
 3. Delete their `refresh_tokens`, every `invites` row they sent or answered, and the `breakup_requests` they sent.
 4. Set `relationships.ended_by` to null where it was them (their ex still sees "ended the lock with you", without a name).
 5. Delete their `relationship_members` rows. Delete any `relationships` row with no members left (and its invites and breakup requests).
-6. Delete the `users` row. The phone number is free again.
+6. Delete any `phone_codes` for their number (v3), then the `users` row. The phone number is free again.
 
-## Not in v1 (comes later)
+# Version 3
 
-- Phone verification data (SMS codes or login links).
+Spec: [versions/version3.md](../versions/version3.md). Migration `7da264b0cfd6_v3_phone_codes`.
+
+## `phone_codes`
+
+A code waiting to be entered. Not linked to `users`: a signup code exists before the user does.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `phone` | text, not null | E.164. |
+| `purpose` | text, not null | `signup`, `verify` (existing account), or `reset` (forgot password). CHECK. |
+| `code_hash` | bytea, not null | SHA-256 of the code (upper-cased, trimmed). Never the code itself. |
+| `attempts` | int, not null, default 0 | Wrong tries so far. At `VERIFICATION_MAX_ATTEMPTS` (5) the code stops working. |
+| `expires_at` | timestamptz, not null | `sent_at` + 10 minutes. |
+| `sent_at` | timestamptz, not null | When the code was sent. Another one can be asked for 30 seconds later. |
+
+Constraint: **unique `(phone, purpose)`**. Asking for a code is one `INSERT ... ON CONFLICT DO UPDATE ... WHERE sent_at <= now - 30s`: it replaces the old code only after the wait, so two requests at the same moment send one code. A used code's row is deleted.
+
+**Checking a code** locks the row (`FOR UPDATE`), so simultaneous guesses are counted one at a time and can't go past the limit. A wrong try is committed even though the request fails. Password reset and verifying lock the `users` row first, as everywhere else.
+
+**No real SMS yet.** Every code is `VERIFICATION_FIXED_CODE` from `.env`; nothing is sent. Real SMS replaces `app/services/sms.py` only.
+
+## Not built yet (comes later)
+
+- Real SMS sending (the very last step before release).
 - ID verification and the optional "Verified Lock".
 - Certificates, vault, presence, breach events, device tokens, ledger, purchases.

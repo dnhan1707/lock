@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.db.models.breakup_request import BreakupRequest
 from app.db.models.invite import Invite
+from app.db.models.phone_code import PhoneCode
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.relationship import Relationship, RelationshipMember
 from app.db.models.user import User
@@ -127,6 +128,8 @@ async def _remove(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
         await db.execute(delete(BreakupRequest).where(BreakupRequest.relationship_id.in_(orphan_ids)))
         await db.execute(delete(Relationship).where(Relationship.id.in_(orphan_ids)))
 
+    phone = await db.scalar(select(User.phone).where(User.id == user_id))
+    await db.execute(delete(PhoneCode).where(PhoneCode.phone == phone))
     await db.execute(delete(User).where(User.id == user_id))
 
 
