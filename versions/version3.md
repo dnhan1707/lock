@@ -2,7 +2,7 @@
 
 Goal: build everything around proving your phone number (the code screens, verifying old accounts, password reset) and looking people up by their number. Users enter a code to verify their number, can reset a forgotten password the same way, and can see anyone's status and lock record by typing in their phone number.
 
-**No real SMS in v3.** Every code is the fixed code **`CHOCOPIE`**. Nothing is sent. Real SMS is the very last step of the project, after the app is polished (see "Real SMS later" below). Until then, verification only checks that the flow works; it does **not** prove anyone owns their number.
+**No real SMS in v3.** Every code is one **fixed code**, kept in the backend `.env` like a key (`VERIFICATION_FIXED_CODE`). Nothing is sent. Real SMS is the very last step of the project, after the app is polished (see "Real SMS later" below). Until then, verification only checks that the flow works; it does **not** prove anyone owns their number.
 
 Builds on [Version 2](version2.md). Everything in v1 and v2 stays as it is.
 
@@ -14,7 +14,7 @@ Points marked **(default)** were not decided explicitly; they are the proposed b
 
 ## The ideas
 
-- **Your number is verified.** Every account, old or new, must enter a code before using the app. With `CHOCOPIE` this is a practice run; once real SMS is on, it will mean nobody can sign up with a number they don't own.
+- **Your number is verified.** Every account, old or new, must enter a code before using the app. With the fixed code this is a practice run; once real SMS is on, it will mean nobody can sign up with a number they don't own.
 - **Look up, don't browse.** You can only find someone whose **full phone number** you already have. There is no searching by name and no list of users.
 - **The record, not the gossip.** Anyone with your number sees whether you are single or locked, and how many locks you've had and how long each lasted. They don't see who those locks were with or who ended them.
 - **No hiding.** Every verified account can be looked up. This is told clearly at signup.
@@ -23,7 +23,7 @@ Points marked **(default)** were not decided explicitly; they are the proposed b
 
 ### 1. Signing up (new)
 1. Alice fills in the signup form as in v1: phone number, first and last name, password. Under the form: "**Anyone who has your phone number can see whether you're single or locked, and how long your past locks lasted.**"
-2. She taps **Create account**. The app shows "**Enter the code we sent to +1 415 555 0100**". (In v3 nothing is sent; the code is `CHOCOPIE`.)
+2. She taps **Create account**. The app shows "**Enter the code we sent to +1 415 555 0100**". (In v3 nothing is sent; the fixed code works.)
 3. She types the code. Her account is created and she is logged in.
 4. **(default)** The account does not exist until the code is entered. Once real SMS is on, a number nobody verified can't block its real owner from signing up.
 
@@ -37,7 +37,7 @@ People who signed up in v1 or v2 have never verified their number.
 
 ### 3. Forgot password
 1. On the login screen Alice taps **Forgot password?**
-2. She enters her phone number and is asked for the code (`CHOCOPIE` in v3).
+2. She enters her phone number and is asked for the code (the fixed code in v3).
 3. She enters the code and picks a new password.
 4. She is logged in. **(default)** She is logged out on every other device.
 5. If the number has no account, the screen still says "If this number has an account, we sent a code." so nobody can use this screen to check who is signed up. (Search already answers that question for people who have the number; this just avoids a second, unlimited way to ask.)
@@ -63,12 +63,12 @@ The flow is built exactly as it will work with real SMS: you **ask for a code**,
 
 | Rule | Value in v3 |
 | --- | --- |
-| The code | always `CHOCOPIE`. **(default)** Upper or lower case both work. |
+| The code | always the fixed code from `.env`. **(default)** Upper or lower case both work. |
 | Code expires after | 10 minutes after asking for it |
 | Wrong tries per code | 5, then the code stops working: "Too many tries. Get a new code." |
 | Resend | allowed after 30 seconds; it starts a fresh 10 minutes and 5 tries |
 
-The fixed code is a backend setting, not written into the app, so it can be switched off in one place.
+The fixed code is a backend setting (`VERIFICATION_FIXED_CODE` in `.env`), not written into the code or the app. Empty switches codes off. The server refuses to start with it set in production.
 
 ## Search rules
 
@@ -115,11 +115,11 @@ v3 is built so this step is small: the backend asks for codes through one piece 
 - Password reset works, logs out other devices, and doesn't reveal whether a number has an account.
 - Search finds by any format of the number; shows status and durations only; never leaks partner names, who ended a lock, or dates of past locks.
 - Search is limited per user and closed to unverified users.
-- Only `CHOCOPIE` works, and only after asking for a code; turning the fixed code off makes every code fail.
+- Only the configured code works, and only after asking for a code; with the setting empty, no code can be asked for.
 
 ## Known gaps in v3 (accepted for now)
 
-- **Verification proves nothing yet.** Anyone who knows `CHOCOPIE` can sign up with any number, and can **reset anyone's password** if they know the number. Fine while the app runs only on your laptop. **The app must not be put online for real users until real SMS is on**, or the fixed code is at least switched off and password reset is turned off.
+- **Verification proves nothing yet.** Anyone who knows the fixed code can sign up with any number, and can **reset anyone's password** if they know the number. Fine while the app runs only on your laptop. **The app must not be put online for real users until real SMS is on**, or the fixed code is at least switched off and password reset is turned off.
 
 - **Can't change your phone number.** If you lose your number, you lose the account. Comes later.
 - **No hiding:** a deliberate choice. Revisit only if it causes real harm.
