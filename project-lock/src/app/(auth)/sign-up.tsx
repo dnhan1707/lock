@@ -127,6 +127,10 @@ export default function SignUpScreen() {
         returnKeyType="done"
         onSubmitEditing={submit}
       />
+      <Notice
+        tone="info"
+        message="Anyone who has your phone number can see whether you're single or locked, and how long your past locks lasted."
+      />
       <Link href="/sign-in" replace style={[styles.link, { color: theme.tint }]}>
         Already have an account? Sign in
       </Link>

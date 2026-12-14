@@ -12,6 +12,7 @@ import type {
   InviteCreatedResponse,
   InviteViewResponse,
   LockInfo,
+  LookupResponse,
   LoginRequest,
   MeResponse,
   MyBreakupRequest,
@@ -59,6 +60,11 @@ export const invitesApi = {
   view: (token: string) => api<InviteViewResponse>('GET', `/invites/${encode(token)}`),
   accept: (token: string) => api<LockInfo>('POST', `/invites/${encode(token)}/accept`),
   decline: (token: string) => api<{ status: 'declined' }>('POST', `/invites/${encode(token)}/decline`),
+};
+
+/** Look someone up by their full phone number (30 per hour). */
+export const lookupApi = {
+  lookup: (phone: string) => api<LookupResponse>('GET', `/users/lookup?phone=${encode(phone)}`),
 };
 
 /** Your current lock: end it alone, or ask your partner to end it together. */

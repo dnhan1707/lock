@@ -28,6 +28,8 @@ export type DeletionInfo = Schemas['DeletionInfo'];
 export type PhoneRequest = Schemas['PhoneRequest'];
 export type CodeSentResponse = Schemas['CodeSentResponse'];
 export type PasswordResetRequest = Schemas['PasswordResetRequest'];
+export type LookupResponse = Schemas['LookupResponse'];
+export type PublicProfile = Schemas['PublicProfile'];
 
 /** The error body every backend error uses. */
 export type ErrorBody = { code: string; message: string; details?: unknown };

@@ -68,6 +68,16 @@ export default function ProfileScreen() {
           </View>
         </View>
         {me.data.deletion ? <DeletionBanner deletion={me.data.deletion} /> : null}
+        <View style={styles.privacy}>
+          <AppText variant="small" color="textSecondary" center>
+            Anyone with your number can see your status and how long your past locks lasted.
+          </AppText>
+          <Button
+            title="See what others see"
+            variant="ghost"
+            onPress={() => router.push({ pathname: '/lookup', params: { phone: me.data.phone } })}
+          />
+        </View>
         <History />
       </View>
     </Screen>
@@ -144,6 +154,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   statusEmoji: { fontSize: 16 },
+  privacy: { gap: Spacing.one },
   history: { gap: Spacing.three },
   row: {
     flexDirection: 'row',

@@ -531,6 +531,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lookup
+         * @description Look someone up by their phone number: status, and how long their past locks lasted.
+         *     Limited per user per hour (429 TOO_MANY_LOOKUPS).
+         */
+        get: operations["lookup_users_lookup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/unlock": {
         parameters: {
             query?: never;
@@ -793,6 +814,11 @@ export interface components {
             /** Refresh Token */
             refresh_token: string;
         };
+        /** LookupResponse */
+        LookupResponse: {
+            /** @description Null when no account has this number. */
+            profile: components["schemas"]["PublicProfile"] | null;
+        };
         /** MeResponse */
         MeResponse: {
             /**
@@ -906,6 +932,17 @@ export interface components {
             new_password: string;
         };
         /**
+         * PastLock
+         * @description A lock that ended. Only how long it lasted: no partner, no dates, no who ended it.
+         */
+        PastLock: {
+            /**
+             * Lasted Days
+             * @description Whole days from locking to the end (0 = less than a day).
+             */
+            lasted_days: number;
+        };
+        /**
          * PhoneRequest
          * @description Ask for a code for this number (signup or password reset).
          */
@@ -914,6 +951,36 @@ export interface components {
             phone: string;
             /** Region */
             region?: string | null;
+        };
+        /**
+         * PublicProfile
+         * @description What anyone with your phone number sees (versions/version3.md, "Looking someone up").
+         */
+        PublicProfile: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "single" | "locked";
+            /**
+             * Locked Since
+             * @description When the current lock started. Null when single.
+             */
+            locked_since: string | null;
+            /**
+             * Past Locks
+             * @description Ended locks, newest first.
+             */
+            past_locks: components["schemas"]["PastLock"][];
+            /**
+             * Is Me
+             * @description You looked up your own number: this is what others see.
+             */
+            is_me: boolean;
         };
         /** RefreshRequest */
         RefreshRequest: {
@@ -1746,6 +1813,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BreakupDeclinedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookup_users_lookup_get: {
+        parameters: {
+            query: {
+                /** @description The full number, in any common format. */
+                phone: string;
+                region?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupResponse"];
                 };
             };
             /** @description Validation Error */

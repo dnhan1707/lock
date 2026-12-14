@@ -35,7 +35,10 @@ export default function HomeScreen() {
   const footer = unverified ? (
     <Button title="Log out" variant="secondary" onPress={signOut} />
   ) : (
-    <Button title="Profile" variant="secondary" onPress={() => router.push('/profile')} />
+    <>
+      <Button title="Look someone up" variant="secondary" onPress={() => router.push('/lookup')} />
+      <Button title="Profile" variant="secondary" onPress={() => router.push('/profile')} />
+    </>
   );
 
   return (
