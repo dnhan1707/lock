@@ -4,20 +4,22 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api/client';
 import type { InviteViewResponse, UserSummary } from '@/api/types';
 import { useAuth } from '@/auth/auth-context';
 import { Button } from '@/components/ui/button';
+import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
 import { useAcceptInvite, useDeclineInvite, useInviteView } from '@/hooks/use-invites';
 import { useMe } from '@/hooks/use-me';
-import { useTheme } from '@/hooks/use-theme';
-import { setPendingInvite } from '@/invites/pending-invite';
+import { setPendingLink } from '@/links/pending-link';
 
 export default function InviteRoute() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -25,7 +27,7 @@ export default function InviteRoute() {
 
   useEffect(() => {
     if (status === 'signedOut') {
-      setPendingInvite(token);
+      setPendingLink({ kind: 'invite', token });
       router.replace('/welcome');
     }
   }, [status, token]);
@@ -37,7 +39,6 @@ export default function InviteRoute() {
 const goHome = () => router.replace('/');
 
 function InviteScreen({ token }: { token: string }) {
-  const theme = useTheme();
   const view = useInviteView(token);
   const accept = useAcceptInvite(token);
   const decline = useDeclineInvite(token);
@@ -47,7 +48,9 @@ function InviteScreen({ token }: { token: string }) {
   if (view.isPending) {
     return (
       <Screen centered>
-        <Text style={{ color: theme.textSecondary }}>Loading invite…</Text>
+        <AppText color="textSecondary" center>
+          Loading invite…
+        </AppText>
       </Screen>
     );
   }
@@ -72,7 +75,7 @@ function InviteScreen({ token }: { token: string }) {
   }
 
   if (decline.isSuccess) {
-    return <Outcome title={`You declined ${sender.first_name}'s invite.`} />;
+    return <Outcome emoji="🙅" title={`You declined ${sender.first_name}'s invite.`} />;
   }
 
   if (!invite.can_accept && invite.reason === 'you_are_locked') {
@@ -85,10 +88,13 @@ function InviteScreen({ token }: { token: string }) {
 
   return (
     <Screen centered>
-      <Card>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+      <Card tone="pink">
+        <View style={styles.sender}>
+          <Avatar name={sender.first_name} size={96} />
+        </View>
+        <AppText accessibilityRole="header" variant="title" center>
           {sender.first_name} {sender.last_name} wants to lock in with you.
-        </Text>
+        </AppText>
 
         {accept.isError || decline.isError ? (
           <Notice message={(accept.error ?? decline.error)?.message ?? ''} />
@@ -96,11 +102,9 @@ function InviteScreen({ token }: { token: string }) {
 
         {confirming ? (
           <View style={styles.actions}>
-            <Text style={[styles.warning, { color: theme.text }]}>
-              Locking is permanent. You can only be locked with one person. Are you sure?
-            </Text>
+            <AppText center>Locking is permanent. You can only be locked with one person. Are you sure?</AppText>
             <Button title="Yes, lock in" loading={accept.isPending} onPress={() => accept.mutate(undefined, { onSuccess: goHome })} />
-            <Button title="Go back" variant="secondary" disabled={accept.isPending} onPress={() => setConfirming(false)} />
+            <Button title="Go back" variant="ghost" disabled={accept.isPending} onPress={() => setConfirming(false)} />
           </View>
         ) : (
           <View style={styles.actions}>
@@ -122,6 +126,8 @@ function cannotAcceptMessage(invite: InviteViewResponse): string {
   switch (invite.reason) {
     case 'own_invite':
       return 'This is your invite. Send it to the person you want to lock in with.';
+    case 'deletion_pending':
+      return 'Your account is scheduled for deletion. Cancel the deletion on your profile to lock in.';
     case 'expired':
       return `This invite has expired. Ask ${name} to send a new one.`;
     case 'sender_is_locked':
@@ -133,19 +139,18 @@ function cannotAcceptMessage(invite: InviteViewResponse): string {
 }
 
 /** A final message. `locked`: you are locked, so the way out leads to your Locked screen. */
-function Outcome({ title, locked = false }: { title: string; locked?: boolean }) {
-  const theme = useTheme();
+function Outcome({ title, locked = false, emoji }: { title: string; locked?: boolean; emoji?: string }) {
   return (
     <Screen centered footer={<Button title={locked ? 'See your lock' : 'Go home'} onPress={goHome} />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+      <Sticker emoji={emoji ?? (locked ? '🔒' : '💌')} size={120} />
+      <AppText accessibilityRole="header" variant="title" center>
         {title}
-      </Text>
+      </AppText>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: 700, lineHeight: 34 },
+  sender: { alignItems: 'center' },
   actions: { gap: Spacing.two },
-  warning: { fontSize: 17, lineHeight: 24 },
 });
