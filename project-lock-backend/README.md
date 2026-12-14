@@ -14,7 +14,8 @@ You do not need Python or PostgreSQL installed on your machine to run the backen
 ```bash
 cd project-lock-backend
 
-# 1. Create your local env file (never commit it)
+# 1. Create your local env file (never commit it), then set VERIFICATION_FIXED_CODE in it
+#    (ask the project owner for the value; see "Phone codes" below)
 cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
 
 # 2. Build and start the database, migrations, and API
@@ -42,6 +43,13 @@ Stop everything with `docker compose down`. To wipe the database volume and star
 1. `db` starts PostgreSQL 17 and waits until it is healthy.
 2. `migrate` runs `alembic upgrade head` and exits. If it fails, the API does not start.
 3. `api` starts uvicorn with `--reload`, so code changes apply without a rebuild.
+4. Inside the API, a background task removes accounts whose scheduled deletion date has passed (and forgets lookup records older than a day), every `PURGE_INTERVAL_SECONDS` (default 1 hour; `0` turns it off). To run it once by hand: `docker compose run --rm api python -m app.jobs.purge`.
+
+## Phone codes (no real SMS yet)
+
+Signup, verifying an account and "forgot password" ask for a code sent by SMS. Real SMS is not built yet: every code is the value of `VERIFICATION_FIXED_CODE` in `.env`, and nothing is sent. If it is empty, asking for a code answers `503 VERIFICATION_UNAVAILABLE`. After changing it, restart: `docker compose up -d`.
+
+The API refuses to start with `VERIFICATION_FIXED_CODE` set when `APP_ENV=production`: a fixed code would let anyone sign up with any number and reset anyone's password. Tests use their own code and ignore `.env`.
 
 ## Database migrations (Alembic)
 

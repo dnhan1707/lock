@@ -29,6 +29,9 @@ TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or _dev_url.set(
     database=f"{_dev_url.database}_test"
 ).render_as_string(hide_password=False)
 settings.database_url = TEST_DATABASE_URL
+# Tests use their own fixed phone code, whatever .env says. CODE is what "the user types".
+CODE = "TESTCODE"
+settings.verification_fixed_code = CODE
 
 import httpx  # noqa: E402
 from alembic import command  # noqa: E402
@@ -98,14 +101,23 @@ SignupFn = Callable[..., Awaitable[dict[str, Any]]]
 
 @pytest.fixture
 def signup(client: httpx.AsyncClient) -> SignupFn:
-    """Create a user through the API and return its token pair. Each call needs a different phone."""
+    """Create a user through the API (ask for a code, then sign up with it) and return its token pair.
+    Each call needs a different phone. The user's number is verified."""
 
     async def _signup(
         phone: str = "+1 415 555 0100", password: str = PASSWORD, first_name: str = "Alice", last_name: str = "A"
     ) -> dict[str, Any]:
+        sent = await client.post("/auth/signup/code", json={"phone": phone})
+        assert sent.status_code == 200, sent.text
         resp = await client.post(
             "/auth/signup",
-            json={"phone": phone, "password": password, "first_name": first_name, "last_name": last_name},
+            json={
+                "phone": phone,
+                "password": password,
+                "first_name": first_name,
+                "last_name": last_name,
+                "code": CODE,
+            },
         )
         assert resp.status_code == 201, resp.text
         return resp.json()
