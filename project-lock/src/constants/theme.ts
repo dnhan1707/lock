@@ -1,65 +1,64 @@
 /**
- * App colors for light and dark mode, plus spacing and fonts.
- * Learn more: https://docs.expo.dev/guides/color-schemes/
+ * The look of the app: soft, warm and friendly. Rounded font (Nunito), pill buttons, big rounded cards,
+ * a strawberry-pink accent with butter-yellow highlights. Light and dark mode.
+ * Change a value here and every screen follows.
  */
 
 import '@/global.css';
 
-import { Platform } from 'react-native';
-
 export const Colors = {
   light: {
-    text: '#14121A',
-    textSecondary: '#5E5A6B',
-    background: '#FFFFFF',
-    backgroundElement: '#F3F1F7',
-    backgroundSelected: '#E6E2EF',
-    border: '#D9D4E4',
-    tint: '#6B3FD9',
+    text: '#2B1B1E',
+    textSecondary: '#8C7479',
+    background: '#FFF7F2',
+    /** Cards and raised things. */
+    surface: '#FFFFFF',
+    /** Filled inputs, secondary buttons, soft panels. */
+    backgroundElement: '#FCEBE5',
+    border: '#F3DCD5',
+    tint: '#FF4F7E',
+    /** A pale wash of the accent, behind stickers and highlights. */
+    tintSoft: '#FFE1EA',
     onTint: '#FFFFFF',
-    danger: '#C62D45',
-    success: '#1F8A5B',
+    accent: '#FFC94D',
+    accentSoft: '#FFF1C9',
+    danger: '#E5484D',
+    dangerSoft: '#FFE3E1',
+    success: '#2BAE6E',
+    shadow: '#C26B7E',
   },
   dark: {
-    text: '#F5F3FA',
-    textSecondary: '#ABA6B8',
-    background: '#0E0C12',
-    backgroundElement: '#1C1923',
-    backgroundSelected: '#2A2633',
-    border: '#3A3545',
-    tint: '#A483F5',
-    onTint: '#14121A',
-    danger: '#FF6B81',
-    success: '#4CC793',
+    text: '#FFF2EE',
+    textSecondary: '#C2A9AE',
+    background: '#1B1315',
+    surface: '#271C1F',
+    backgroundElement: '#33252A',
+    border: '#44333A',
+    tint: '#FF7099',
+    tintSoft: '#4A2632',
+    onTint: '#2B1B1E',
+    accent: '#FFD36E',
+    accentSoft: '#45391F',
+    danger: '#FF6B70',
+    dangerSoft: '#4A2426',
+    success: '#4CC98A',
+    shadow: '#000000',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColors = { [K in keyof typeof Colors.light]: string };
+export type ThemeColor = keyof ThemeColors;
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+/**
+ * Nunito, loaded in src/app/_layout.tsx. A custom font needs one family name per weight
+ * (fontWeight alone does not switch weights on Android).
+ */
+export const Fonts = {
+  regular: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+  heavy: 'Nunito_800ExtraBold',
+  black: 'Nunito_900Black',
+} as const;
 
 export const Spacing = {
   half: 2,
@@ -72,9 +71,13 @@ export const Spacing = {
 } as const;
 
 export const Radius = {
-  small: 8,
-  medium: 14,
-  large: 22,
+  small: 12,
+  medium: 18,
+  large: 28,
+  pill: 999,
 } as const;
 
 export const MaxContentWidth = 480;
+
+/** Pastel backgrounds for people's initials, picked by name so a person always gets the same one. */
+export const AvatarColors = ['#FFD3DF', '#FFE7A8', '#CDEBD8', '#D6E4FF', '#E7D9FF', '#FFDCC2'] as const;

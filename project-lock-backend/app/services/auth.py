@@ -13,7 +13,9 @@ from app.core.errors import AppError
 from app.core.phone import normalize_phone
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.user import User
-from app.schemas.auth import LoginRequest, SignupRequest, TokenResponse
+from app.schemas.auth import LoginRequest, PasswordResetRequest, PhoneRequest, SignupRequest, TokenResponse
+from app.services import sms, verification
+from app.services.verification import CodeSentResponse
 
 def _invalid_credentials() -> AppError:
     # Same error for unknown phone and wrong password, so it does not reveal which numbers have accounts.
@@ -24,16 +26,42 @@ def _invalid_refresh() -> AppError:
     return AppError(401, "INVALID_REFRESH_TOKEN", "Session expired. Log in again.")
 
 
-async def signup(db: AsyncSession, data: SignupRequest) -> TokenResponse:
+def _phone_taken() -> AppError:
+    return AppError(409, "PHONE_TAKEN", "An account with this phone number already exists.")
+
+
+async def _phone_has_account(db: AsyncSession, phone: str) -> bool:
+    return await db.scalar(select(User.id).where(User.phone == phone)) is not None
+
+
+async def signup_code(db: AsyncSession, data: PhoneRequest) -> CodeSentResponse:
+    """Step 1 of signup: send a code to the number. Nothing else is stored until the code is entered."""
     phone = normalize_phone(data.phone, data.region or settings.default_phone_region)
-    if await db.scalar(select(User.id).where(User.phone == phone)) is not None:
-        raise AppError(409, "PHONE_TAKEN", "An account with this phone number already exists.")
+    if await _phone_has_account(db, phone):
+        raise _phone_taken()
+    await verification.request_code(db, phone, "signup")
+    return verification.code_sent()
+
+
+async def signup(db: AsyncSession, data: SignupRequest) -> TokenResponse:
+    """Step 2: the code proves the number, and the account is created verified."""
+    phone = normalize_phone(data.phone, data.region or settings.default_phone_region)
+    if await _phone_has_account(db, phone):
+        raise _phone_taken()
+
+    password_hash = await security.hash_password(data.password)
+    if not await verification.check_code(db, phone, "signup", data.code):
+        # No code waiting. If two people signed up with this number at once, the other one just used it.
+        if await _phone_has_account(db, phone):
+            raise _phone_taken()
+        raise verification.invalid_code()
 
     user = User(
         phone=phone,
-        password_hash=await security.hash_password(data.password),
+        password_hash=password_hash,
         first_name=data.first_name,
         last_name=data.last_name,
+        phone_verified_at=datetime.now(UTC),
     )
     db.add(user)
     try:
@@ -42,7 +70,7 @@ async def signup(db: AsyncSession, data: SignupRequest) -> TokenResponse:
         # Two signups with the same phone at the same moment: both passed the check above,
         # and the unique constraint on users.phone stops the second one here.
         await db.rollback()
-        raise AppError(409, "PHONE_TAKEN", "An account with this phone number already exists.") from exc
+        raise _phone_taken() from exc
 
     tokens = _issue_tokens(db, user.id)
     await db.commit()
@@ -64,6 +92,44 @@ async def login(db: AsyncSession, data: LoginRequest) -> TokenResponse:
     if security.password_needs_rehash(user.password_hash):
         user.password_hash = await security.hash_password(data.password)
 
+    tokens = _issue_tokens(db, user.id)
+    await db.commit()
+    return tokens
+
+
+async def password_reset_code(db: AsyncSession, data: PhoneRequest) -> CodeSentResponse:
+    """Forgot password, step 1. Answers the same whether or not the number has an account."""
+    phone = normalize_phone(data.phone, data.region or settings.default_phone_region)
+    if await _phone_has_account(db, phone):
+        await verification.request_code(db, phone, "reset", quiet_cooldown=True)
+    else:
+        sms.new_code()  # same error as a real request when codes are switched off
+    return verification.code_sent()
+
+
+async def password_reset(db: AsyncSession, data: PasswordResetRequest) -> TokenResponse:
+    """Forgot password, step 2: set the new password, log out every other session, and log in here."""
+    try:
+        phone = normalize_phone(data.phone, data.region or settings.default_phone_region)
+    except AppError:
+        raise verification.invalid_code() from None
+
+    password_hash = await security.hash_password(data.new_password)
+    # The user row is locked before the code row, like everywhere else (app/services/locks.py).
+    user = await db.scalar(select(User).where(User.phone == phone).with_for_update())
+    if user is None or not await verification.check_code(db, phone, "reset", data.code):
+        await db.rollback()
+        raise verification.invalid_code()
+
+    now = datetime.now(UTC)
+    user.password_hash = password_hash
+    if user.phone_verified_at is None:
+        user.phone_verified_at = now  # the code proved the number too
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
     tokens = _issue_tokens(db, user.id)
     await db.commit()
     return tokens
