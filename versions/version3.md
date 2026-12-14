@@ -1,18 +1,20 @@
 # Version 3: Trust
 
-Goal: a phone number on Project Lock now **really belongs** to the person using it, so you can look someone up by their number and trust what you see. Users prove their number with an SMS code, can reset a forgotten password the same way, and can see anyone's status and lock record by typing in their phone number.
+Goal: build everything around proving your phone number (the code screens, verifying old accounts, password reset) and looking people up by their number. Users enter a code to verify their number, can reset a forgotten password the same way, and can see anyone's status and lock record by typing in their phone number.
+
+**No real SMS in v3.** Every code is the fixed code **`CHOCOPIE`**. Nothing is sent. Real SMS is the very last step of the project, after the app is polished (see "Real SMS later" below). Until then, verification only checks that the flow works; it does **not** prove anyone owns their number.
 
 Builds on [Version 2](version2.md). Everything in v1 and v2 stays as it is.
 
-**Not in v3:** push notifications, links that work without the app installed, payments, store release (all Version 4). Changing your phone number, searching by name, hiding your profile.
+**Not in v3:** sending real SMS, push notifications, links that work without the app installed, payments, store release. Changing your phone number, searching by name, hiding your profile.
 
-v3 is the first version that uses an **outside service**: an SMS provider sends the codes. The planned provider is **Bird** (bird.com, Verify). See "SMS provider" below.
+Like v1 and v2, v3 uses **no outside services**.
 
 Points marked **(default)** were not decided explicitly; they are the proposed behavior and can be changed.
 
 ## The ideas
 
-- **Your number is proven.** Nobody can sign up with a number they don't own. Every account, old or new, must verify its number before using the app.
+- **Your number is verified.** Every account, old or new, must enter a code before using the app. With `CHOCOPIE` this is a practice run; once real SMS is on, it will mean nobody can sign up with a number they don't own.
 - **Look up, don't browse.** You can only find someone whose **full phone number** you already have. There is no searching by name and no list of users.
 - **The record, not the gossip.** Anyone with your number sees whether you are single or locked, and how many locks you've had and how long each lasted. They don't see who those locks were with or who ended them.
 - **No hiding.** Every verified account can be looked up. This is told clearly at signup.
@@ -21,9 +23,9 @@ Points marked **(default)** were not decided explicitly; they are the proposed b
 
 ### 1. Signing up (new)
 1. Alice fills in the signup form as in v1: phone number, first and last name, password. Under the form: "**Anyone who has your phone number can see whether you're single or locked, and how long your past locks lasted.**"
-2. She taps **Create account**. The app sends a 6-digit code to her phone by SMS and shows "**Enter the code we sent to +1 415 555 0100**".
+2. She taps **Create account**. The app shows "**Enter the code we sent to +1 415 555 0100**". (In v3 nothing is sent; the code is `CHOCOPIE`.)
 3. She types the code. Her account is created and she is logged in.
-4. **(default)** The account does not exist until the code is entered. A number nobody verified can't block its real owner from signing up.
+4. **(default)** The account does not exist until the code is entered. Once real SMS is on, a number nobody verified can't block its real owner from signing up.
 
 ### 2. Verifying an existing account
 People who signed up in v1 or v2 have never verified their number.
@@ -35,7 +37,7 @@ People who signed up in v1 or v2 have never verified their number.
 
 ### 3. Forgot password
 1. On the login screen Alice taps **Forgot password?**
-2. She enters her phone number and gets a code by SMS.
+2. She enters her phone number and is asked for the code (`CHOCOPIE` in v3).
 3. She enters the code and picks a new password.
 4. She is logged in. **(default)** She is logged out on every other device.
 5. If the number has no account, the screen still says "If this number has an account, we sent a code." so nobody can use this screen to check who is signed up. (Search already answers that question for people who have the number; this just avoids a second, unlimited way to ask.)
@@ -55,18 +57,18 @@ People who signed up in v1 or v2 have never verified their number.
 ### 5. Your own profile
 Unchanged from v2, plus a line under your status: "**Anyone with your number can see your status and how long your past locks lasted.**" with **See what others see**.
 
-## SMS codes
+## Codes
 
-| Rule | Value |
+The flow is built exactly as it will work with real SMS: you **ask for a code**, then **enter it**. Only the code itself is fake.
+
+| Rule | Value in v3 |
 | --- | --- |
-| Code length | 6 digits |
-| Code expires after | 10 minutes |
+| The code | always `CHOCOPIE`. **(default)** Upper or lower case both work. |
+| Code expires after | 10 minutes after asking for it |
 | Wrong tries per code | 5, then the code stops working: "Too many tries. Get a new code." |
-| Resend | allowed after 30 seconds |
-| Codes per phone number | **(default)** at most 5 per hour |
-| Codes per device or network | **(default)** a limit too, so one person can't send codes to thousands of numbers |
+| Resend | allowed after 30 seconds; it starts a fresh 10 minutes and 5 tries |
 
-The limits matter for money as well as safety: every SMS costs us, and "SMS pumping" (bots triggering codes to expensive numbers) is a known way apps get large bills.
+The fixed code is a backend setting, not written into the app, so it can be switched off in one place.
 
 ## Search rules
 
@@ -76,23 +78,22 @@ The limits matter for money as well as safety: every SMS costs us, and "SMS pump
 - History counts include every lock the person has had, including ones with people who later deleted their account.
 - A lock that's still going shows only as the status, not in "past locks".
 
-## SMS provider
+## Real SMS later
 
-**Bird** (bird.com, formerly MessageBird) is the planned provider:
-- Its Verify product has no fee of its own: you pay only for each SMS sent. Twilio Verify charges about $0.05 per verification on top of the SMS.
-- Before we rely on it, check: whether Verify is generally available in your account, the price per SMS in the countries your users are in, and what registration US sending needs (10DLC or toll-free).
+Real SMS is the **last step of the whole project**, after the app is polished and just before real users. Then:
+- The fixed code is turned off. Codes become random 6-digit numbers sent by text.
+- The provider is planned to be **Bird** (bird.com, formerly MessageBird). Its Verify product has no fee of its own: you pay only per SMS. To check then: whether Verify is available on the account, the price per SMS in our users' countries, and US sending registration (10DLC or toll-free).
+- Sending limits are added: at most 5 codes per hour per number, and a limit per device or network. These protect against "SMS pumping" (bots triggering codes to expensive numbers), a known way apps get large bills.
+- Bird keys go in the backend `.env`, never in the code or the app.
 
-How it's built so the choice is cheap to change:
-- The backend talks to SMS through one small piece ("send a code to this number"). Bird is one version of it. Switching to Twilio or another provider later means writing one new piece, not changing the app.
-- **In development and tests, no SMS is sent.** The code is printed in the backend log, so you can test on your laptop for free.
-- The Bird keys go in the backend `.env`, never in the code or the app.
+v3 is built so this step is small: the backend asks for codes through one piece ("send a code to this number"). In v3 that piece sends nothing; later it calls Bird.
 
 ## Edge cases v3 must handle
 
 - **Two people sign up with the same number at the same time:** only the one who enters the code first gets the account. The other sees "This number already has an account."
 - **Someone signs up with your number but never enters the code:** nothing is created. You can sign up normally.
 - **Code entered after it expired:** "This code has expired. Get a new code."
-- **Resend:** a new code makes the old one stop working.
+- **Resend:** a new request makes the old one stop working (it matters once codes are random).
 - **Typing the number differently** (`(415) 555-0100`, `+1 415 555 0100`): same person, same as login.
 - **Unverified user's partner ends the lock:** works as in v2; the unverified user sees the message after verifying.
 - **Password reset while deletion is pending:** allowed; the pending deletion stays.
@@ -101,7 +102,7 @@ How it's built so the choice is cheap to change:
 
 ### Screens
 - **Signup:** the privacy notice, then the code screen.
-- **Code screen** (shared by signup, verifying, and password reset): 6-digit input, resend with countdown, every error message.
+- **Code screen** (shared by signup, verifying, and password reset): code input (letters now, digits once real SMS is on), resend with countdown, every error message.
 - **Verify your number** (for existing accounts).
 - **Forgot password:** phone, code, new password.
 - **Look someone up:** phone input, the result profile, "no one has this number".
@@ -114,16 +115,19 @@ How it's built so the choice is cheap to change:
 - Password reset works, logs out other devices, and doesn't reveal whether a number has an account.
 - Search finds by any format of the number; shows status and durations only; never leaks partner names, who ended a lock, or dates of past locks.
 - Search is limited per user and closed to unverified users.
-- No real SMS is sent in tests or development.
+- Only `CHOCOPIE` works, and only after asking for a code; turning the fixed code off makes every code fail.
 
 ## Known gaps in v3 (accepted for now)
+
+- **Verification proves nothing yet.** Anyone who knows `CHOCOPIE` can sign up with any number, and can **reset anyone's password** if they know the number. Fine while the app runs only on your laptop. **The app must not be put online for real users until real SMS is on**, or the fixed code is at least switched off and password reset is turned off.
 
 - **Can't change your phone number.** If you lose your number, you lose the account. Comes later.
 - **No hiding:** a deliberate choice. Revisit only if it causes real harm.
 - **"Remove now" is still free.** Payment is Version 4.
-- **Bird's details are not confirmed yet** (availability, price per country, US registration). Checked before we turn real SMS on; the app works in development without it.
 
 ## Roadmap after v3
 
-- **Version 4, App Store ready:** push notifications, invite and breakup links that work without the app installed, payments (including paid immediate removal), store release.
+- **Version 4:** push notifications, invite and breakup links that work without the app installed, payments (including paid immediate removal).
+- **Polish:** the frontend's look and feel.
+- **Last, before store release:** real SMS (Bird), then the app stores.
 - **Later:** vault, ledger, the optional "Verified Lock" ID upgrade, changing your phone number.
