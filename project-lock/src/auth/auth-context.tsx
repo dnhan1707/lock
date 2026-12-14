@@ -16,7 +16,7 @@ import {
   toStoredTokens,
 } from '@/api/client';
 import { authApi } from '@/api/endpoints';
-import type { LoginRequest, SignupRequest, TokenResponse } from '@/api/types';
+import type { LoginRequest, PasswordResetRequest, SignupRequest, TokenResponse } from '@/api/types';
 
 import { loadTokens } from './token-storage';
 
@@ -26,6 +26,8 @@ type AuthContextValue = {
   status: AuthStatus;
   signIn: (input: LoginRequest) => Promise<void>;
   signUp: (input: SignupRequest) => Promise<void>;
+  /** Forgot password, last step: sets the new password and logs in. */
+  resetPassword: (input: PasswordResetRequest) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -66,6 +68,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (input: LoginRequest) => startSession(await authApi.login(input)), [startSession]);
   const signUp = useCallback(async (input: SignupRequest) => startSession(await authApi.signup(input)), [startSession]);
+  const resetPassword = useCallback(
+    async (input: PasswordResetRequest) => startSession(await authApi.passwordReset(input)),
+    [startSession],
+  );
 
   const signOut = useCallback(async () => {
     const current = getTokens();
@@ -76,7 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, [queryClient]);
 
-  const value = useMemo(() => ({ status, signIn, signUp, signOut }), [status, signIn, signUp, signOut]);
+  const value = useMemo(
+    () => ({ status, signIn, signUp, resetPassword, signOut }),
+    [status, signIn, signUp, resetPassword, signOut],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

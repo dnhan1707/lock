@@ -1,4 +1,4 @@
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,11 +26,32 @@ class Settings(BaseSettings):
     invite_ttl_hours: int = 24
     # The token is appended to this to build the link A shares. Later: an https URL with a web fallback.
     invite_link_base: str = "projectlock://invite/"
+    breakup_link_base: str = "projectlock://breakup/"
+
+    # Account deletion: how long a scheduled deletion waits, and how often the API removes accounts
+    # whose time has come (0 turns the background clean-up off; run `python -m app.jobs.purge` instead).
+    account_deletion_days: int = 30
+    purge_interval_seconds: int = 3600
+
+    # Phone codes (Version 3). Real SMS is not built yet: every code is this fixed value, set in .env
+    # (VERIFICATION_FIXED_CODE). Unset means no codes can be sent at all. Refused in production.
+    verification_fixed_code: str | None = None
+    verification_code_ttl_minutes: int = 10
+    verification_max_attempts: int = 5
+    verification_resend_seconds: int = 30
+
+    @field_validator("verification_fixed_code")
+    @classmethod
+    def _blank_means_unset(cls, value: str | None) -> str | None:
+        return value.strip() or None if value is not None else None
 
     @model_validator(mode="after")
     def _refuse_weak_secret_in_production(self) -> "Settings":
         if self.app_env == "production" and (len(self.jwt_secret) < 32 or self.jwt_secret.startswith("dev-")):
             raise ValueError("JWT_SECRET must be a strong random secret (32+ characters) in production")
+        if self.app_env == "production" and self.verification_fixed_code is not None:
+            # A fixed code lets anyone verify any number and reset anyone's password.
+            raise ValueError("VERIFICATION_FIXED_CODE must not be set in production")
         return self
 
 

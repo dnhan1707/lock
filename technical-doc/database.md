@@ -34,7 +34,7 @@ erDiagram
 | `password_hash` | text, not null | argon2 (or bcrypt). Never the plain password. |
 | `first_name` | text, not null | |
 | `last_name` | text, not null | |
-| `phone_verified_at` | timestamptz, null | Always null in v1. Set when SMS verification arrives. |
+| `phone_verified_at` | timestamptz, null | Null in v1 and v2. From v3, set when the user enters a phone code (signup, verifying, or password reset). Null = must verify before using the app. |
 | `created_at`, `updated_at` | timestamptz, not null | |
 
 There is **no `is_locked_with` column**. "Who am I locked with" comes from `relationship_members` (see below), for two reasons:
@@ -88,7 +88,7 @@ One row per lock.
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid PK | |
-| `status` | text, not null | `active` or `ended`. v1 only creates `active` (`ended` is for the dev-only unlock). |
+| `status` | text, not null | `active` or `ended`. |
 | `locked_at` | timestamptz, not null | Shown on the Locked screen ("Locked for N days"). |
 | `ended_at` | timestamptz, null | |
 | `created_at` | timestamptz, not null | |
@@ -131,8 +131,100 @@ When B accepts invite I from A, in one transaction:
 
 The partial unique index on `relationship_members` is the safety net if anything above is ever wrong.
 
-## Not in v1 (comes later)
+# Version 2
 
-- Phone verification data (SMS codes or login links).
+Spec: [versions/version2.md](../versions/version2.md). Migration `b225543dc815_v2_breakups`.
+
+## `relationships`: new columns
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `end_reason` | text, null | `solo` (one person ended it) or `together` (both agreed). Null while active. |
+| `ended_by` | uuid FK to `users`, null | Who ended it, for `solo`. Null for `together`. |
+
+Constraints: `CHECK (end_reason IN ('solo', 'together'))` and `CHECK ((status = 'active') = (end_reason IS NULL))`. Locks ended before v2 (dev unlock) were backfilled as `solo` with an unknown `ended_by`.
+
+## `relationship_members`: new column
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `end_seen_at` | timestamptz, null | When this person was shown that the lock ended. Set at once for whoever ended it (and whoever agreed to end it together); null for the other person until the app shows "Alice ended your lock." |
+
+## `breakup_requests`
+
+"End it together" links. Built like `invites`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `relationship_id` | uuid FK to `relationships`, not null | The lock to end. Only its other member can answer. |
+| `sender_id` | uuid FK to `users`, not null | Who asked. |
+| `token_hash` | bytea, unique, not null | SHA-256 of the token in the link. The token itself is never stored. |
+| `status` | text, not null | `pending`, `agreed`, `declined`, `cancelled`, `superseded`. |
+| `expires_at` | timestamptz, not null | `created_at` + 24 h. "Expired" is computed, like invites. |
+| `created_at` | timestamptz, not null | |
+| `resolved_at` | timestamptz, null | Set when it leaves `pending`. |
+
+Constraints and indexes: `CHECK (status IN (...))`, `CHECK (status = 'pending' OR resolved_at IS NOT NULL)`, **partial `UNIQUE (relationship_id) WHERE status = 'pending'`** (one open request per lock), index on `relationship_id`.
+
+## Ending a lock
+
+Alone (`POST /lock/end`) or together (`POST /breakups/{token}/agree`), in one transaction:
+1. Lock both people's `users` rows in `id` order (same rule as accepting an invite), then the breakup request row if any.
+2. Re-check under the locks: the lock is still active (and, for together, the request is still `pending` and not expired). If the partner ended it a moment earlier, return `NOT_LOCKED` / `LOCK_ALREADY_ENDED`.
+3. Set the relationship to `ended` with `ended_at`, `end_reason`, `ended_by`; set both members `active = false`; set `end_seen_at` for the person who did it.
+4. Set every `pending` breakup request on that lock to `superseded` (or `agreed` for the one just used).
+5. Commit.
+
+Both people's locks are taken first, so two breakups (or a breakup and an agree) on the same lock run one after the other: exactly one of them ends it.
+
+## `users`: deletion columns
+
+Migration `521d4ab7a4ad_v2_account_deletion`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `deletion_requested_at` | timestamptz, null | When the user asked to delete their account. |
+| `delete_after` | timestamptz, null, indexed | When the account is removed: `deletion_requested_at` + 30 days. Null = not scheduled. |
+
+Constraint: `CHECK ((deletion_requested_at IS NULL) = (delete_after IS NULL))`.
+
+## Removing an account
+
+`DELETE /me`, or the background clean-up for every user with `delete_after <= now()`, in one transaction per account:
+1. Lock the user's row and, if locked, their partner's (sorted by `id`, same rule as everywhere). Re-check under the locks: skip if the deletion was cancelled or the account is already gone.
+2. If the user is locked, end the lock as a breakup by them (see "Ending a lock").
+3. Delete their `refresh_tokens`, every `invites` row they sent or answered, and the `breakup_requests` they sent.
+4. Set `relationships.ended_by` to null where it was them (their ex still sees "ended the lock with you", without a name).
+5. Delete their `relationship_members` rows. Delete any `relationships` row with no members left (and its invites and breakup requests).
+6. Delete any `phone_codes` for their number (v3), then the `users` row. The phone number is free again.
+
+# Version 3
+
+Spec: [versions/version3.md](../versions/version3.md). Migration `7da264b0cfd6_v3_phone_codes`.
+
+## `phone_codes`
+
+A code waiting to be entered. Not linked to `users`: a signup code exists before the user does.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `phone` | text, not null | E.164. |
+| `purpose` | text, not null | `signup`, `verify` (existing account), or `reset` (forgot password). CHECK. |
+| `code_hash` | bytea, not null | SHA-256 of the code (upper-cased, trimmed). Never the code itself. |
+| `attempts` | int, not null, default 0 | Wrong tries so far. At `VERIFICATION_MAX_ATTEMPTS` (5) the code stops working. |
+| `expires_at` | timestamptz, not null | `sent_at` + 10 minutes. |
+| `sent_at` | timestamptz, not null | When the code was sent. Another one can be asked for 30 seconds later. |
+
+Constraint: **unique `(phone, purpose)`**. Asking for a code is one `INSERT ... ON CONFLICT DO UPDATE ... WHERE sent_at <= now - 30s`: it replaces the old code only after the wait, so two requests at the same moment send one code. A used code's row is deleted.
+
+**Checking a code** locks the row (`FOR UPDATE`), so simultaneous guesses are counted one at a time and can't go past the limit. A wrong try is committed even though the request fails. Password reset and verifying lock the `users` row first, as everywhere else.
+
+**No real SMS yet.** Every code is `VERIFICATION_FIXED_CODE` from `.env`; nothing is sent. Real SMS replaces `app/services/sms.py` only.
+
+## Not built yet (comes later)
+
+- Real SMS sending (the very last step before release).
 - ID verification and the optional "Verified Lock".
 - Certificates, vault, presence, breach events, device tokens, ledger, purchases.
