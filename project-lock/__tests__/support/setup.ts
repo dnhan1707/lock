@@ -2,10 +2,16 @@ import { configure } from '@testing-library/react-native';
 
 import { resetClientForTests } from '@/api/client';
 
+import { phone } from './fake-notifications';
 import { seedStoredTokens } from './memory-storage';
 
 // The real token storage needs the phone's keychain; tests use memory.
 jest.mock('@/auth/token-storage', () => require('./memory-storage'));
+
+// The phone's notification system (see fake-notifications.ts).
+jest.mock('expo-notifications', () => require('./fake-notifications').notificationsModule);
+jest.mock('expo-device', () => require('./fake-notifications').deviceModule);
+jest.mock('@/notifications/prompt-flag', () => require('./fake-notifications').promptFlagModule);
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(() => Promise.resolve()),
@@ -18,4 +24,5 @@ configure({ asyncUtilTimeout: 5000 });
 beforeEach(() => {
   resetClientForTests();
   seedStoredTokens(null);
+  phone.reset();
 });

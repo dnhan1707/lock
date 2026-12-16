@@ -24,6 +24,8 @@ from app.schemas.invite import (
     MyInvite,
 )
 from app.schemas.user import LockInfo, UserSummary
+from app.services import push
+from app.services.accounts import deletion_pending
 from app.services.locks import already_locked, lock_users
 from app.services.users import get_lock
 
@@ -67,6 +69,9 @@ async def _find_by_token(db: AsyncSession, token: str, *, for_update: bool = Fal
 
 async def create_invite(db: AsyncSession, user: User) -> InviteCreatedResponse:
     await lock_users(db, user.id)  # waits for any accept involving this user to finish first
+    await db.refresh(user)  # read deletion state under the lock
+    if user.delete_after is not None:
+        raise deletion_pending()
     if (lock := await get_lock(db, user.id)) is not None:
         raise already_locked(lock)
 
@@ -149,6 +154,8 @@ async def view_invite(db: AsyncSession, user: User, token: str) -> InviteViewRes
         reason = "own_invite"
     elif await get_lock(db, user.id) is not None:
         reason = "you_are_locked"
+    elif user.delete_after is not None:
+        reason = "deletion_pending"
     elif status == "expired":
         reason = "expired"
     elif status != "pending":
@@ -185,6 +192,9 @@ async def accept_invite(db: AsyncSession, user: User, token: str) -> LockInfo:
         return my_lock  # a double tap or a retry: same answer as the first time
     if my_lock is not None:
         raise already_locked(my_lock)
+    await db.refresh(user)  # read deletion state under the lock
+    if user.delete_after is not None:
+        raise deletion_pending()
     now = datetime.now(UTC)
     status = effective_status(invite, now)
     if status == "expired":
@@ -219,6 +229,7 @@ async def accept_invite(db: AsyncSession, user: User, token: str) -> LockInfo:
         )
         .values(status="superseded", resolved_at=now)
     )
+    push.notify_invite_accepted(db, invite.sender_id, by=user.first_name)
 
     # 7. Commit. The partial unique index on relationship_members is the safety net if a check above
     # was ever wrong: the insert fails instead of putting someone in two locks.
@@ -250,5 +261,6 @@ async def decline_invite(db: AsyncSession, user: User, token: str) -> None:
     invite.status = "declined"
     invite.responder_id = user.id
     invite.resolved_at = now
+    push.notify_invite_declined(db, invite.sender_id, by=user.first_name)
     await db.commit()
 
