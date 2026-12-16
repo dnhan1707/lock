@@ -1,37 +1,48 @@
-import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 
 import type { MeResponse, MyInvite } from '@/api/types';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
-import { Spacing } from '@/constants/theme';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText } from '@/components/ui/text';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useCancelInvite, useCreatedInvite, useCreateInvite, useCurrentInvite } from '@/hooks/use-invites';
 import { useTheme } from '@/hooks/use-theme';
 import { timeLeftLabel, useNow } from '@/lib/time';
 
 /** Home while single: start an invite, wait for an answer, or see what happened to the last one. */
 export function SingleHome({ me }: { me: MeResponse }) {
-  const theme = useTheme();
   const current = useCurrentInvite(true);
   const create = useCreateInvite();
   const invite = current.data ?? null;
 
   return (
     <View style={styles.container}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-        Hi, {me.first_name}
-      </Text>
+      <View style={styles.greeting}>
+        <Avatar name={me.first_name} photoUrl={me.photo_url} photoLabel="Your photo" size={56} />
+        <AppText accessibilityRole="header" variant="title">
+          Hi, {me.first_name}
+        </AppText>
+      </View>
 
       {invite?.status === 'pending' ? (
         <Waiting invite={invite} />
       ) : (
         <>
           <LastInviteOutcome invite={invite} />
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
-            You&apos;re not locked to anyone yet.
-          </Text>
-          {create.isError ? <Notice message={create.error.message} /> : null}
-          <Button title="Lock in with someone" loading={create.isPending} onPress={() => create.mutate()} />
+          <Card tone="pink">
+            <Sticker emoji="💌" size={110} tone="yellow" />
+            <AppText variant="heading" center>
+              You&apos;re not locked to anyone yet.
+            </AppText>
+            <AppText color="textSecondary" center>
+              Send an invite to your person. When they accept, you&apos;re locked in.
+            </AppText>
+            {create.isError ? <Notice message={create.error.message} /> : null}
+            <Button title="Lock in with someone" loading={create.isPending} onPress={() => create.mutate()} />
+          </Card>
         </>
       )}
     </View>
@@ -69,35 +80,44 @@ function Waiting({ invite }: { invite: MyInvite }) {
 
   return (
     <Card>
-      <Text style={[styles.cardTitle, { color: theme.text }]}>Waiting for someone to accept</Text>
-      <Text style={[styles.body, { color: theme.textSecondary }]}>{timeLeftLabel(invite.expires_at, now)}</Text>
+      <Sticker emoji="⏳" size={88} tone="yellow" />
+      <AppText variant="heading" center>
+        Waiting for someone to accept
+      </AppText>
+      <AppText color="textSecondary" center>
+        {timeLeftLabel(invite.expires_at, now)}
+      </AppText>
+      <AppText variant="small" color="textSecondary" center>
+        📸 While you&apos;re locked, your photo shows on each other&apos;s profile.
+      </AppText>
 
       {link ? (
         <>
-          <Text selectable testID="invite-link" style={[styles.link, { color: theme.text }]}>
-            {link}
-          </Text>
+          <View style={[styles.linkBox, { borderColor: theme.tint, backgroundColor: theme.tintSoft }]}>
+            <AppText selectable testID="invite-link" style={styles.link} center>
+              {link}
+            </AppText>
+          </View>
           <Button title="Share link" onPress={share} />
         </>
       ) : (
         <>
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
+          <AppText color="textSecondary" center>
             This invite was created earlier, so its link can&apos;t be shown again. Get a new link to share.
-          </Text>
+          </AppText>
           <Button title="Get a new link" loading={create.isPending} onPress={() => create.mutate()} />
         </>
       )}
 
       {cancel.isError ? <Notice message={cancel.error.message} /> : null}
-      <Button title="Cancel invite" variant="secondary" loading={cancel.isPending} onPress={() => cancel.mutate()} />
+      <Button title="Cancel invite" variant="ghost" loading={cancel.isPending} onPress={() => cancel.mutate()} />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.four },
-  title: { fontSize: 32, fontWeight: 700 },
-  body: { fontSize: 17, lineHeight: 24 },
-  cardTitle: { fontSize: 20, fontWeight: 700 },
-  link: { fontSize: 14, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
+  greeting: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  linkBox: { borderWidth: 2, borderStyle: 'dashed', borderRadius: Radius.medium, padding: Spacing.three },
+  link: { fontFamily: Fonts.bold, fontSize: 14 },
 });

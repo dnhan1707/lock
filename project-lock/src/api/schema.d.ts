@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/signup/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signup Code
+         * @description Signup step 1: send a code to the number. 409 PHONE_TAKEN if it already has an account.
+         */
+        post: operations["signup_code_auth_signup_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/signup": {
         parameters: {
             query?: never;
@@ -30,7 +50,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Signup */
+        /**
+         * Signup
+         * @description Signup step 2: the form plus the code. The account is created with a verified number.
+         */
         post: operations["signup_auth_signup_post"];
         delete?: never;
         options?: never;
@@ -89,6 +112,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password-reset/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Password Reset Code
+         * @description Forgot password, step 1. Same answer whether or not the number has an account.
+         */
+        post: operations["password_reset_code_auth_password_reset_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Password Reset
+         * @description Forgot password, step 2: new password, every other session logged out, logged in here.
+         */
+        post: operations["password_reset_auth_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -101,6 +164,131 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/phone-verification/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Phone Verification
+         * @description Send a code to verify my number (accounts made before Version 3). 409 if already verified.
+         */
+        post: operations["request_phone_verification_me_phone_verification_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/phone-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Phone
+         * @description Enter the code. Afterwards every route works.
+         */
+        post: operations["verify_phone_me_phone_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Register Push Token
+         * @description This phone gets my notifications from now on. Send it every time the app starts: it's safe to repeat,
+         *     and it moves the phone to my account if someone else used it before. Log out with `push_token` to stop.
+         */
+        put: operations["register_push_token_me_push_token_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description Every lock you have had, newest first, worded from your side via `ended_by`.
+         */
+        get: operations["get_history_me_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/lock-ended-notice/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss Lock Ended Notice
+         * @description The app showed `lock_ended_notice`: do not show it again.
+         */
+        post: operations["dismiss_lock_ended_notice_me_lock_ended_notice_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule Deletion
+         * @description Delete my account after 30 days. Ends my lock now (my partner is told). Asking again keeps the date.
+         */
+        post: operations["schedule_deletion_me_deletion_post"];
+        /**
+         * Cancel Deletion
+         * @description Keep my account. Possible any time before the deletion date.
+         */
+        delete: operations["cancel_deletion_me_deletion_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -220,6 +408,253 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lock/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Lock
+         * @description End your lock now. Your partner is not asked; they see "<you> ended your lock." next time.
+         */
+        post: operations["end_lock_lock_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/breakup-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Breakup Request
+         * @description Create an "end it together" link for your partner. Replaces any open one. The token is shown only here.
+         */
+        post: operations["create_breakup_request_lock_breakup_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/breakup-requests/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Current Breakup Request
+         * @description The latest request on your current lock, from you or your partner. The Locked screen polls this.
+         */
+        get: operations["get_current_breakup_request_lock_breakup_requests_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/breakup-requests/current/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Breakup Request
+         * @description Cancel your own open request.
+         */
+        post: operations["cancel_breakup_request_lock_breakup_requests_current_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breakups/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Breakup
+         * @description What the person who opened the link sees, and whether they can agree.
+         */
+        get: operations["view_breakup_breakups__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breakups/{token}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agree Breakup
+         * @description End the lock together. Safe to repeat: agreeing again returns the same result.
+         */
+        post: operations["agree_breakup_breakups__token__agree_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breakups/{token}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline Breakup
+         * @description Say no. The lock continues; the person who asked sees that you didn't agree.
+         */
+        post: operations["decline_breakup_breakups__token__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lookup
+         * @description Look someone up by their phone number: status, and how long their past locks lasted.
+         *     Limited per user per hour (429 TOO_MANY_LOOKUPS).
+         */
+        get: operations["lookup_users_lookup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Photo
+         * @description Set my profile photo. Send the image file itself as the body (JPEG, PNG or HEIC, up to 5 MB).
+         *     It is shrunk, turned upright and saved without any hidden data (no location). Replaces the old photo.
+         */
+        put: operations["upload_photo_me_photo_put"];
+        post?: never;
+        /**
+         * Remove Photo
+         * @description Remove my photo: my initials are shown instead. Fine to call with no photo.
+         */
+        delete: operations["remove_photo_me_photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/photo-sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Photo Sharing
+         * @description Show (or stop showing) my photo on my partner's profile. Works at once, also in the middle of a lock.
+         */
+        put: operations["set_photo_sharing_me_photo_sharing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/photos/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Photo
+         * @description A photo, through a link from GET /me or GET /users/lookup. No login needed (an image view can't send
+         *     one), but the link is signed and stops working after a few minutes.
+         */
+        get: operations["get_photo_photos__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/photos/{key}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Photo
+         * @description Report a photo you can see. Saved for review; the photo stays up. Reporting it again counts once.
+         */
+        post: operations["report_photo_photos__key__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/unlock": {
         parameters: {
             query?: never;
@@ -231,7 +666,7 @@ export interface paths {
         put?: never;
         /**
          * Unlock
-         * @description End your current lock so the invite flow can be tested again. v1 has no real breakup yet.
+         * @description End your current lock (same as POST /lock/end). Kept for scripts and tests from v1.
          */
         post: operations["unlock_dev_unlock_post"];
         delete?: never;
@@ -244,15 +679,149 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BreakupDeclinedResponse */
+        BreakupDeclinedResponse: {
+            /**
+             * Status
+             * @default declined
+             * @constant
+             */
+            status: "declined";
+        };
+        /**
+         * BreakupRequestCreated
+         * @description Returned once, to the person asking. The token cannot be shown again: the server keeps only its hash.
+         */
+        BreakupRequestCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Token */
+            token: string;
+            /**
+             * Link
+             * @description The link to send the partner, for example projectlock://breakup/<token>.
+             */
+            link: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "agreed" | "declined" | "cancelled" | "superseded";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * BreakupViewResponse
+         * @description What someone who opened a breakup link sees.
+         */
+        BreakupViewResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "agreed" | "declined" | "cancelled" | "superseded";
+            sender: components["schemas"]["UserSummary"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Can Agree */
+            can_agree: boolean;
+            /**
+             * Reason
+             * @description Why can_agree is false. Null when it is true.
+             */
+            reason: ("own_link" | "not_for_you" | "lock_ended" | "expired" | "closed") | null;
+        };
+        /** CodeSentResponse */
+        CodeSentResponse: {
+            /**
+             * Expires In
+             * @description Seconds until the code stops working.
+             */
+            expires_in: number;
+            /**
+             * Resend In
+             * @description Seconds before another code can be asked for.
+             */
+            resend_in: number;
+        };
+        /** CurrentBreakupRequestResponse */
+        CurrentBreakupRequestResponse: {
+            /** @description The latest request on your current lock, or null (not locked, or nobody asked yet). */
+            request: components["schemas"]["MyBreakupRequest"] | null;
+        };
         /** CurrentInviteResponse */
         CurrentInviteResponse: {
             /** @description Your most recent invite, or null if you never sent one. */
             invite: components["schemas"]["MyInvite"] | null;
         };
+        /** DeletionInfo */
+        DeletionInfo: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Delete After
+             * Format: date-time
+             * @description When the account and all its data are removed, unless cancelled.
+             */
+            delete_after: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HistoryEntry
+         * @description One lock, as one of its two people sees it.
+         */
+        HistoryEntry: {
+            /**
+             * Relationship Id
+             * Format: uuid
+             */
+            relationship_id: string;
+            /** @description Null if the partner's account was deleted. */
+            partner: components["schemas"]["UserSummary"] | null;
+            /**
+             * Locked At
+             * Format: date-time
+             */
+            locked_at: string;
+            /**
+             * Ended At
+             * @description Null while the lock is active.
+             */
+            ended_at: string | null;
+            /**
+             * Ended By
+             * @description Null while the lock is active.
+             */
+            ended_by: ("me" | "partner" | "both") | null;
+        };
+        /** HistoryResponse */
+        HistoryResponse: {
+            /**
+             * Entries
+             * @description Every lock, newest first. The active one, if any, is first.
+             */
+            entries: components["schemas"]["HistoryEntry"][];
         };
         /**
          * InviteCreatedResponse
@@ -318,7 +887,7 @@ export interface components {
              * Reason
              * @description Why can_accept is false. Null when it is true.
              */
-            reason: ("own_invite" | "you_are_locked" | "closed" | "expired" | "sender_is_locked") | null;
+            reason: ("own_invite" | "you_are_locked" | "deletion_pending" | "closed" | "expired" | "sender_is_locked") | null;
         };
         /** LockInfo */
         LockInfo: {
@@ -332,7 +901,7 @@ export interface components {
              * Format: date-time
              */
             locked_at: string;
-            partner: components["schemas"]["UserSummary"];
+            partner: components["schemas"]["PartnerInfo"];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -347,6 +916,13 @@ export interface components {
         LogoutRequest: {
             /** Refresh Token */
             refresh_token: string;
+            /** Push Token */
+            push_token?: string | null;
+        };
+        /** LookupResponse */
+        LookupResponse: {
+            /** @description Null when no account has this number. */
+            profile: components["schemas"]["PublicProfile"] | null;
         };
         /** MeResponse */
         MeResponse: {
@@ -366,7 +942,57 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Phone Verified
+             * @description False for accounts made before Version 3. Until verified, only GET /me, the /me/phone-verification routes and logging out work; everything else answers 403 PHONE_NOT_VERIFIED.
+             */
+            phone_verified: boolean;
             lock?: components["schemas"]["LockInfo"] | null;
+            /** @description A lock that ended and that you have not been shown yet ("Alice ended your lock."). Show it once, then POST /me/lock-ended-notice/dismiss. */
+            lock_ended_notice?: components["schemas"]["HistoryEntry"] | null;
+            /** @description Set while the account is scheduled for deletion (DELETE /me/deletion cancels). */
+            deletion?: components["schemas"]["DeletionInfo"] | null;
+            /**
+             * Photo Url
+             * @description My own photo (Version 4), null if none. Relative link; it expires after a few minutes.
+             */
+            photo_url?: string | null;
+            /**
+             * Share Photo
+             * @description My photo shows on my partner's profile while we're locked.
+             * @default true
+             */
+            share_photo: boolean;
+        };
+        /**
+         * MyBreakupRequest
+         * @description A request on my current lock, made by me or by my partner (no token).
+         */
+        MyBreakupRequest: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "agreed" | "declined" | "cancelled" | "superseded";
+            /** Created By Me */
+            created_by_me: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
         };
         /**
          * MyInvite
@@ -398,6 +1024,150 @@ export interface components {
             /** @description Who accepted or declined it. */
             responder: components["schemas"]["UserSummary"] | null;
         };
+        /** NoticeDismissRequest */
+        NoticeDismissRequest: {
+            /**
+             * Relationship Id
+             * Format: uuid
+             * @description The lock_ended_notice that was shown.
+             */
+            relationship_id: string;
+        };
+        /**
+         * PartnerInfo
+         * @description Your partner, while locked.
+         */
+        PartnerInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /**
+             * Photo Url
+             * @description Their photo, shown on your profile while locked (Version 4). Null if they have none or don't share it: show their initials with a heart. Relative link; it expires after a few minutes.
+             */
+            photo_url?: string | null;
+        };
+        /** PasswordResetRequest */
+        PasswordResetRequest: {
+            /** Phone */
+            phone: string;
+            /** Region */
+            region?: string | null;
+            /**
+             * Code
+             * @description The code from POST /auth/password-reset/code.
+             */
+            code: string;
+            /** New Password */
+            new_password: string;
+        };
+        /**
+         * PastLock
+         * @description A lock that ended. Only how long it lasted: no partner, no dates, no who ended it.
+         */
+        PastLock: {
+            /**
+             * Lasted Days
+             * @description Whole days from locking to the end (0 = less than a day).
+             */
+            lasted_days: number;
+        };
+        /**
+         * PhoneRequest
+         * @description Ask for a code for this number (signup or password reset).
+         */
+        PhoneRequest: {
+            /** Phone */
+            phone: string;
+            /** Region */
+            region?: string | null;
+        };
+        /** PhotoReportRequest */
+        PhotoReportRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "nudity" | "not_a_person" | "offensive" | "other";
+        };
+        /** PhotoSharingRequest */
+        PhotoSharingRequest: {
+            /**
+             * Share
+             * @description Show my photo on my partner's profile while we're locked.
+             */
+            share: boolean;
+        };
+        /** PhotoUploaded */
+        PhotoUploaded: {
+            /**
+             * Photo Url
+             * @description Link to the new photo (relative to the API address; expires).
+             */
+            photo_url: string;
+        };
+        /**
+         * PublicProfile
+         * @description What anyone with your phone number sees (versions/version3.md, "Looking someone up").
+         */
+        PublicProfile: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "single" | "locked";
+            /**
+             * Locked Since
+             * @description When the current lock started. Null when single.
+             */
+            locked_since: string | null;
+            /**
+             * Past Locks
+             * @description Ended locks, newest first.
+             */
+            past_locks: components["schemas"]["PastLock"][];
+            /**
+             * Joined At
+             * Format: date-time
+             * @description When the account was made. The app shows "Joined 12 days ago", or the month and year for accounts 60 days or older (versions/version4.md part 2).
+             */
+            joined_at: string;
+            /**
+             * Leaving
+             * @description The account is scheduled for deletion: the app shows "Leaving Lock".
+             */
+            leaving: boolean;
+            /**
+             * Photo Url
+             * @description The face to show (Version 4). Single: their own photo. Locked: their partner's photo, if the partner shares it. Null: show initials when single, a heart when locked. Relative link; it expires.
+             */
+            photo_url: string | null;
+            /**
+             * Photo Is Own
+             * @description photo_url is this person's own face (false: their partner's, or none).
+             */
+            photo_is_own: boolean;
+            /**
+             * Is Me
+             * @description You looked up your own number: this is what others see.
+             */
+            is_me: boolean;
+        };
+        /** PushTokenRequest */
+        PushTokenRequest: {
+            /** Token */
+            token: string;
+        };
         /** RefreshRequest */
         RefreshRequest: {
             /** Refresh Token */
@@ -415,6 +1185,11 @@ export interface components {
             first_name: string;
             /** Last Name */
             last_name: string;
+            /**
+             * Code
+             * @description The code from POST /auth/signup/code.
+             */
+            code: string;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -462,6 +1237,11 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VerifyPhoneRequest */
+        VerifyPhoneRequest: {
+            /** Code */
+            code: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -489,6 +1269,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    signup_code_auth_signup_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -623,6 +1436,72 @@ export interface operations {
             };
         };
     };
+    password_reset_code_auth_password_reset_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    password_reset_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_me_me_get: {
         parameters: {
             query?: never;
@@ -640,6 +1519,177 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
                 };
+            };
+        };
+    };
+    request_phone_verification_me_phone_verification_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+        };
+    };
+    verify_phone_me_phone_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyPhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_push_token_me_push_token_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_history_me_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryResponse"];
+                };
+            };
+        };
+    };
+    dismiss_lock_ended_notice_me_lock_ended_notice_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeDismissRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_deletion_me_deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionInfo"];
+                };
+            };
+        };
+    };
+    cancel_deletion_me_deletion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -787,6 +1837,357 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InviteDeclinedResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_lock_lock_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntry"];
+                };
+            };
+        };
+    };
+    create_breakup_request_lock_breakup_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakupRequestCreated"];
+                };
+            };
+        };
+    };
+    get_current_breakup_request_lock_breakup_requests_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentBreakupRequestResponse"];
+                };
+            };
+        };
+    };
+    cancel_breakup_request_lock_breakup_requests_current_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBreakupRequest"];
+                };
+            };
+        };
+    };
+    view_breakup_breakups__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token from the breakup link. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakupViewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agree_breakup_breakups__token__agree_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token from the breakup link. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_breakup_breakups__token__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token from the breakup link. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakupDeclinedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookup_users_lookup_get: {
+        parameters: {
+            query: {
+                /** @description The full number, in any common format. */
+                phone: string;
+                region?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_photo_me_photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/heic": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoUploaded"];
+                };
+            };
+        };
+    };
+    remove_photo_me_photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_photo_sharing_me_photo_sharing_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoSharingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_photo_photos__key__get: {
+        parameters: {
+            query: {
+                expires: number;
+                sig: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_photo_photos__key__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

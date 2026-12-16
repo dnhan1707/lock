@@ -6,4 +6,9 @@ alembic==1.20.1
 pydantic-settings==2.16.2
 argon2-cffi==25.1.0
 PyJWT==2.15.1
+# Sends push notifications to Expo (Version 4).
+httpx==0.29.0
 phonenumbers==9.0.44
+# Profile photos (Version 4): check, shrink and clean uploads. pillow-heif reads iPhone (HEIC) photos.
+pillow==13.0.0
+pillow-heif==1.9.0
