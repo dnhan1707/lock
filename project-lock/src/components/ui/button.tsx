@@ -1,23 +1,30 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  /** primary: the one main action. secondary: other actions. danger: can't be undone. ghost: quiet links. */
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   loading?: boolean;
   disabled?: boolean;
   testID?: string;
 };
 
+/** A big, round, squishy button. */
 export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, testID }: ButtonProps) {
   const theme = useTheme();
   const inactive = disabled || loading;
-  const background =
-    variant === 'primary' ? theme.tint : variant === 'danger' ? theme.danger : theme.backgroundElement;
-  const color = variant === 'secondary' ? theme.text : theme.onTint;
+  const background = {
+    primary: theme.tint,
+    secondary: theme.backgroundElement,
+    danger: theme.danger,
+    ghost: 'transparent',
+  }[variant];
+  const color = { primary: theme.onTint, secondary: theme.text, danger: '#FFFFFF', ghost: theme.tint }[variant];
+  const raised = variant === 'primary' || variant === 'danger';
 
   return (
     <Pressable
@@ -29,7 +36,13 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
       disabled={inactive}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: background, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 },
+        variant === 'ghost' && styles.ghost,
+        raised && !inactive && { shadowColor: background, ...styles.shadow },
+        {
+          backgroundColor: background,
+          opacity: inactive ? 0.45 : 1,
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+        },
       ]}
     >
       {loading ? <ActivityIndicator color={color} /> : <Text style={[styles.label, { color }]}>{title}</Text>}
@@ -39,11 +52,13 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 52,
-    borderRadius: Radius.medium,
+    minHeight: 56,
+    borderRadius: Radius.pill,
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 17, fontWeight: 600 },
+  ghost: { minHeight: 44 },
+  shadow: { shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  label: { fontFamily: Fonts.heavy, fontSize: 17 },
 });

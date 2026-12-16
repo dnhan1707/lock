@@ -17,6 +17,29 @@ export function timeLeftLabel(expiresAt: string, now: Date = new Date()): string
   return hours > 0 ? `${hours}h ${minutes % 60}m left` : `${minutes}m left`;
 }
 
+/**
+ * When an account was made (versions/version4.md part 2): "Joined today", "Joined yesterday",
+ * "Joined 12 days ago", and from 60 days only the month and year, "Joined March 2026".
+ */
+export function joinedLabel(joinedAt: string, now: Date = new Date()): string {
+  const joined = new Date(joinedAt);
+  const days = Math.max(0, Math.floor((now.getTime() - joined.getTime()) / DAY_MS));
+  if (days === 0) return 'Joined today';
+  if (days === 1) return 'Joined yesterday';
+  if (days < 60) return `Joined ${days} days ago`;
+  return `Joined ${joined.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
+}
+
+/** "just now", "5 min ago", "2 h ago", "yesterday". */
+export function agoLabel(iso: string, now: Date = new Date()): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return hours < 48 ? 'yesterday' : `${Math.floor(hours / 24)} days ago`;
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 }
