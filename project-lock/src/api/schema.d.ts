@@ -655,6 +655,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lock/mood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Mood
+         * @description Tell your partner what you're up to. They see it on their home (GET /me → lock.partner_mood) and get a
+         *     notification, at most one every 10 minutes.
+         */
+        put: operations["set_mood_lock_mood_put"];
+        post?: never;
+        /**
+         * Clear Mood
+         * @description Clear your status. Never notifies.
+         */
+        delete: operations["clear_mood_lock_mood_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["list_plans_lock_plans_get"];
+        put?: never;
+        /**
+         * Add Plan
+         * @description Add a plan to the shared list. Your partner is notified.
+         */
+        post: operations["add_plan_lock_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Plan */
+        delete: operations["delete_plan_lock_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Plan
+         * @description Rename, change the kind, or tick off (`done: true`, your partner is notified) / bring back (`done: false`).
+         */
+        patch: operations["update_plan_lock_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Wishes
+         * @description Your own wishlist. It never tells you whether your partner is getting you something.
+         */
+        get: operations["list_my_wishes_wishlist_get"];
+        put?: never;
+        /**
+         * Add Wish
+         * @description Add a wish. If you're locked, your partner is notified.
+         */
+        post: operations["add_wish_wishlist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wishlist/{wish_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Wish */
+        delete: operations["delete_wish_wishlist__wish_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Wish */
+        patch: operations["update_wish_wishlist__wish_id__patch"];
+        trace?: never;
+    };
+    "/wishlist/{wish_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Wish Photo
+         * @description A photo for the wish: the image file itself as the body, like PUT /me/photo (cleaned the same way).
+         */
+        put: operations["set_wish_photo_wishlist__wish_id__photo_put"];
+        post?: never;
+        /** Remove Wish Photo */
+        delete: operations["remove_wish_photo_wishlist__wish_id__photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/partner-wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Partner Wishes */
+        get: operations["list_partner_wishes_lock_partner_wishlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lock/partner-wishlist/{wish_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Claim Wish
+         * @description "I'll get this 🎁". Only you see it; your partner is never told. Forgotten when the lock ends.
+         */
+        put: operations["claim_wish_lock_partner_wishlist__wish_id__claim_put"];
+        post?: never;
+        /** Unclaim Wish */
+        delete: operations["unclaim_wish_lock_partner_wishlist__wish_id__claim_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/unlock": {
         parameters: {
             query?: never;
@@ -902,6 +1070,10 @@ export interface components {
              */
             locked_at: string;
             partner: components["schemas"]["PartnerInfo"];
+            /** @description My "Right now" (Version 5). Null if none or faded. */
+            my_mood?: components["schemas"]["MoodInfo"] | null;
+            /** @description My partner's "Right now" (Version 5). Null if none or older than 12 hours. */
+            partner_mood?: components["schemas"]["MoodInfo"] | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -963,6 +1135,34 @@ export interface components {
              * @default true
              */
             share_photo: boolean;
+        };
+        /** MoodInfo */
+        MoodInfo: {
+            /**
+             * Mood
+             * @enum {string}
+             */
+            mood: "gaming" | "coffee" | "working" | "studying" | "working_out" | "cooking" | "eating" | "on_the_road" | "travelling" | "shopping" | "watching" | "music" | "sleeping" | "self_care" | "out_with_friends" | "missing_you" | "happy" | "chill" | "tired" | "stressed" | "sick" | "need_a_hug" | "excited";
+            /** Note */
+            note: string | null;
+            /**
+             * Set At
+             * Format: date-time
+             */
+            set_at: string;
+        };
+        /** MoodRequest */
+        MoodRequest: {
+            /**
+             * Mood
+             * @enum {string}
+             */
+            mood: "gaming" | "coffee" | "working" | "studying" | "working_out" | "cooking" | "eating" | "on_the_road" | "travelling" | "shopping" | "watching" | "music" | "sleeping" | "self_care" | "out_with_friends" | "missing_you" | "happy" | "chill" | "tired" | "stressed" | "sick" | "need_a_hug" | "excited";
+            /**
+             * Note
+             * @description Optional, up to 60 characters.
+             */
+            note?: string | null;
         };
         /**
          * MyBreakupRequest
@@ -1053,6 +1253,46 @@ export interface components {
              */
             photo_url?: string | null;
         };
+        /** PartnerWishInfo */
+        PartnerWishInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Link */
+            link: string | null;
+            /** Price */
+            price: string | null;
+            /** Note */
+            note: string | null;
+            /** Starred */
+            starred: boolean;
+            /**
+             * Photo Url
+             * @description Relative, expiring link (like profile photos).
+             */
+            photo_url: string | null;
+            /** Received At */
+            received_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Claimed By Me
+             * @description "I'll get this": only you see it, never your partner.
+             */
+            claimed_by_me: boolean;
+        };
+        /** PartnerWishesResponse */
+        PartnerWishesResponse: {
+            /** Wishes */
+            wishes: components["schemas"]["PartnerWishInfo"][];
+        };
         /** PasswordResetRequest */
         PasswordResetRequest: {
             /** Phone */
@@ -1111,6 +1351,69 @@ export interface components {
              * @description Link to the new photo (relative to the API address; expires).
              */
             photo_url: string;
+        };
+        /** PlanCreate */
+        PlanCreate: {
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind: "food" | "trip" | "watch" | "outdoors" | "make" | "event" | "other";
+        };
+        /** PlanInfo */
+        PlanInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "food" | "trip" | "watch" | "outdoors" | "make" | "event" | "other";
+            /**
+             * Added By
+             * @description Null if the person who added it deleted their account.
+             */
+            added_by: ("me" | "partner") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Done At */
+            done_at: string | null;
+            /** Done By */
+            done_by: ("me" | "partner") | null;
+        };
+        /**
+         * PlanUpdate
+         * @description Only the fields sent are changed.
+         */
+        PlanUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Kind */
+            kind?: ("food" | "trip" | "watch" | "outdoors" | "make" | "event" | "other") | null;
+            /**
+             * Done
+             * @description Tick off (true) or bring back (false).
+             */
+            done?: boolean | null;
+        };
+        /** PlansResponse */
+        PlansResponse: {
+            /**
+             * Plans
+             * @description Open plans first (newest first), then done ones (latest first).
+             */
+            plans: components["schemas"]["PlanInfo"][];
         };
         /**
          * PublicProfile
@@ -1241,6 +1544,87 @@ export interface components {
         VerifyPhoneRequest: {
             /** Code */
             code: string;
+        };
+        /** WishCreate */
+        WishCreate: {
+            /**
+             * Link
+             * @description A web address (http or https), up to 500 characters.
+             */
+            link?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Starred
+             * @default false
+             */
+            starred: boolean;
+        };
+        /** WishInfo */
+        WishInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Link */
+            link: string | null;
+            /** Price */
+            price: string | null;
+            /** Note */
+            note: string | null;
+            /** Starred */
+            starred: boolean;
+            /**
+             * Photo Url
+             * @description Relative, expiring link (like profile photos).
+             */
+            photo_url: string | null;
+            /** Received At */
+            received_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * WishUpdate
+         * @description Only the fields sent are changed. Send null to clear link, price or note.
+         */
+        WishUpdate: {
+            /**
+             * Link
+             * @description A web address (http or https), up to 500 characters.
+             */
+            link?: string | null;
+            /** Price */
+            price?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Starred */
+            starred?: boolean | null;
+            /**
+             * Received
+             * @description "Got it 🎉" (true), or not yet (false).
+             */
+            received?: boolean | null;
+        };
+        /** WishesResponse */
+        WishesResponse: {
+            /**
+             * Wishes
+             * @description Starred first, then newest; received ones last.
+             */
+            wishes: components["schemas"]["WishInfo"][];
         };
     };
     responses: never;
@@ -2181,6 +2565,437 @@ export interface operations {
                 "application/json": components["schemas"]["PhotoReportRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_mood_lock_mood_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoodRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoodInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_mood_lock_mood_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_plans_lock_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansResponse"];
+                };
+            };
+        };
+    };
+    add_plan_lock_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_lock_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_lock_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_wishes_wishlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishesResponse"];
+                };
+            };
+        };
+    };
+    add_wish_wishlist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_wish_wishlist__wish_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_wish_wishlist__wish_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_wish_photo_wishlist__wish_id__photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/heic": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_wish_photo_wishlist__wish_id__photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_partner_wishes_lock_partner_wishlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerWishesResponse"];
+                };
+            };
+        };
+    };
+    claim_wish_lock_partner_wishlist__wish_id__claim_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unclaim_wish_lock_partner_wishlist__wish_id__claim_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

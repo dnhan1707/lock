@@ -30,6 +30,16 @@ export function joinedLabel(joinedAt: string, now: Date = new Date()): string {
   return `Joined ${joined.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
 }
 
+/** "just now", "5 min ago", "2 h ago", "yesterday". */
+export function agoLabel(iso: string, now: Date = new Date()): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return hours < 48 ? 'yesterday' : `${Math.floor(hours / 24)} days ago`;
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 }

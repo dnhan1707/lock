@@ -36,6 +36,15 @@ To try it on your phone (one-time setup, needs an Expo account; the project is a
 
 Profile photos are picked with `expo-image-picker` (library or camera, cropped square) and sent to `PUT /me/photo` as the file itself. The backend gives back short-lived links (`/photos/...?expires=...&sig=...`); `src/photos/source.ts` adds the API address. Tests replace the picker with `__tests__/support/fake-photos.ts`. On a real phone, the first "Take a photo" asks for camera access; the photo library needs no permission on recent iOS and Android.
 
+## Together (Version 5)
+
+Only while locked, from the locked home:
+- **Right now** card: your partner's status and yours. `/mood` is the picker. The choices are in `src/lib/together.ts` and must match the backend's `app/core/together.py`; the API types reject unknown keys.
+- **🎁 Wishlists** (`/wishlist`, `/wish-edit`): your partner's tab with "I'll get this" (only you see it), and yours.
+- **📝 Our list** (`/our-list`): shared plans that you tick off together.
+
+Data hooks: `src/hooks/use-together.ts`. A notification arriving refreshes everything, so the other person's changes show up without pulling.
+
 ## Checks
 
 ```bash

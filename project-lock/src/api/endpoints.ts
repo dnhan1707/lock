@@ -18,7 +18,16 @@ import type {
   MyBreakupRequest,
   MyInvite,
   PasswordResetRequest,
+  Mood,
+  MoodInfo,
+  PartnerWishInfo,
   PhoneRequest,
+  PlanInfo,
+  PlanKind,
+  PlanUpdate,
+  WishCreate,
+  WishInfo,
+  WishUpdate,
   PhotoReportReason,
   SignupRequest,
   TokenResponse,
@@ -76,6 +85,28 @@ export const photosApi = {
   setSharing: (share: boolean) => api<void>('PUT', '/me/photo-sharing', { body: { share } }),
   report: (key: string, reason: PhotoReportReason) =>
     api<void>('POST', `/photos/${encode(key)}/reports`, { body: { reason } }),
+};
+
+/** Version 5 "Together": Right now, Our list, wishlists. */
+export const togetherApi = {
+  setMood: (mood: Mood, note: string | null) => api<MoodInfo>('PUT', '/lock/mood', { body: { mood, note } }),
+  clearMood: () => api<void>('DELETE', '/lock/mood'),
+
+  plans: () => api<{ plans: PlanInfo[] }>('GET', '/lock/plans'),
+  addPlan: (title: string, kind: PlanKind) => api<PlanInfo>('POST', '/lock/plans', { body: { title, kind } }),
+  updatePlan: (id: string, body: PlanUpdate) => api<PlanInfo>('PATCH', `/lock/plans/${encode(id)}`, { body }),
+  deletePlan: (id: string) => api<void>('DELETE', `/lock/plans/${encode(id)}`),
+
+  myWishes: () => api<{ wishes: WishInfo[] }>('GET', '/wishlist'),
+  addWish: (body: WishCreate) => api<WishInfo>('POST', '/wishlist', { body }),
+  updateWish: (id: string, body: WishUpdate) => api<WishInfo>('PATCH', `/wishlist/${encode(id)}`, { body }),
+  deleteWish: (id: string) => api<void>('DELETE', `/wishlist/${encode(id)}`),
+  setWishPhoto: (id: string, photo: RawBody) => api<WishInfo>('PUT', `/wishlist/${encode(id)}/photo`, { raw: photo }),
+  removeWishPhoto: (id: string) => api<WishInfo>('DELETE', `/wishlist/${encode(id)}/photo`),
+
+  partnerWishes: () => api<{ wishes: PartnerWishInfo[] }>('GET', '/lock/partner-wishlist'),
+  claimWish: (id: string) => api<void>('PUT', `/lock/partner-wishlist/${encode(id)}/claim`),
+  unclaimWish: (id: string) => api<void>('DELETE', `/lock/partner-wishlist/${encode(id)}/claim`),
 };
 
 /** Look someone up by their full phone number (30 per hour). */

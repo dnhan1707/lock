@@ -32,5 +32,16 @@ export type LookupResponse = Schemas['LookupResponse'];
 export type PublicProfile = Schemas['PublicProfile'];
 export type PhotoReportReason = Schemas['PhotoReportRequest']['reason'];
 
+// Version 5 "Together".
+export type Mood = Schemas['MoodRequest']['mood'];
+export type MoodInfo = Schemas['MoodInfo'];
+export type PlanKind = Schemas['PlanInfo']['kind'];
+export type PlanInfo = Schemas['PlanInfo'];
+export type PlanUpdate = Schemas['PlanUpdate'];
+export type WishInfo = Schemas['WishInfo'];
+export type PartnerWishInfo = Schemas['PartnerWishInfo'];
+export type WishCreate = Schemas['WishCreate'];
+export type WishUpdate = Schemas['WishUpdate'];
+
 /** The error body every backend error uses. */
 export type ErrorBody = { code: string; message: string; details?: unknown };

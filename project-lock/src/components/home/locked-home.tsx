@@ -6,6 +6,8 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
+import { RightNowCard } from '@/components/together/right-now-card';
+import { TogetherTiles } from '@/components/together/together-tiles';
 import { Sticker } from '@/components/ui/sticker';
 import { AppText } from '@/components/ui/text';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
@@ -54,6 +56,9 @@ export function LockedHome({ me, lock }: { me: MeResponse; lock: LockInfo }) {
           </AppText>
         </View>
       </Card>
+
+      <RightNowCard lock={lock} />
+      <TogetherTiles partnerName={lock.partner.first_name} />
 
       <EndLock partnerName={lock.partner.first_name} request={request.data ?? null} />
     </View>
