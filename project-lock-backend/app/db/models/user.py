@@ -27,6 +27,10 @@ class User(Base):
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     # When the "deleted in 3 days" notification was sent (Version 4). Cleared when the deletion is cancelled.
     deletion_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Profile photo (Version 4). The file's name in the photo store; null = no photo (initials are shown).
+    photo_key: Mapped[str | None] = mapped_column(unique=True)
+    # "Show my photo on my partner's profile". While locked, the partner's profile shows this user's face.
+    share_photo: Mapped[bool] = mapped_column(server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

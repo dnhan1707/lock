@@ -14,7 +14,14 @@ class UserSummary(BaseModel):
     last_name: str
 
 
-PartnerInfo = UserSummary
+class PartnerInfo(UserSummary):
+    """Your partner, while locked."""
+
+    photo_url: str | None = Field(
+        default=None,
+        description="Their photo, shown on your profile while locked (Version 4). Null if they have none or "
+        "don't share it: show their initials with a heart. Relative link; it expires after a few minutes.",
+    )
 
 
 class LockInfo(BaseModel):
@@ -61,3 +68,7 @@ class MeResponse(BaseModel):
     deletion: DeletionInfo | None = Field(
         default=None, description="Set while the account is scheduled for deletion (DELETE /me/deletion cancels)."
     )
+    photo_url: str | None = Field(
+        default=None, description="My own photo (Version 4), null if none. Relative link; it expires after a few minutes."
+    )
+    share_photo: bool = Field(default=True, description="My photo shows on my partner's profile while we're locked.")

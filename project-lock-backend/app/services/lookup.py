@@ -17,6 +17,7 @@ from app.core.phone import normalize_phone
 from app.db.models.phone_lookup import PhoneLookup
 from app.db.models.user import User
 from app.schemas.lookup import LookupResponse, PastLock, PublicProfile
+from app.services import photos
 from app.services.breakups import history
 from app.services.locks import lock_users
 
@@ -56,6 +57,9 @@ async def lookup(db: AsyncSession, searcher: User, phone: str, region: str | Non
     entries = await history(db, user.id)
     current = next((e for e in entries if e.ended_at is None), None)
     # history() is newest first, which is the order shown.
+    # The face: single -> their own photo; locked -> their partner's, if the partner shares it (part 3).
+    partner = await db.get(User, current.partner.id) if current and current.partner else None
+    photo_url = (photos.shared_link(partner) if partner else None) if current else photos.own_link(user)
     past = [PastLock(lasted_days=(e.ended_at - e.locked_at) // DAY) for e in entries if e.ended_at is not None]
     return LookupResponse(
         profile=PublicProfile(
@@ -66,6 +70,8 @@ async def lookup(db: AsyncSession, searcher: User, phone: str, region: str | Non
             past_locks=past,
             joined_at=user.created_at,
             leaving=user.delete_after is not None,
+            photo_url=photo_url,
+            photo_is_own=current is None and photo_url is not None,
             is_me=user.id == searcher_id,
         )
     )

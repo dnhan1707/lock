@@ -52,6 +52,15 @@ class Settings(BaseSettings):
     push_max_phones: int = 10  # phones per account; the oldest is dropped
     deletion_reminder_days: int = 3  # "Your account will be deleted in 3 days"
 
+    # Profile photos (Version 4 part 3). Kept in this folder for now (a Docker volume); a storage service
+    # (Cloudflare R2) replaces it before the app goes online. Photo links stop working after
+    # photo_link_seconds (rounded up to the next 5 minutes, so the same link is reused for a while).
+    photo_dir: str = "/data/photos"
+    photo_max_bytes: int = 5 * 1024 * 1024
+    photo_max_side: int = 1024  # pixels; bigger photos are shrunk
+    photo_link_seconds: int = 600
+    photo_uploads_per_hour: int = 10
+
     @field_validator("verification_fixed_code")
     @classmethod
     def _blank_means_unset(cls, value: str | None) -> str | None:

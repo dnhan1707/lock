@@ -50,6 +50,8 @@ async def test_me_single(client: httpx.AsyncClient, signup: SignupFn) -> None:
         "lock",
         "lock_ended_notice",
         "deletion",
+        "photo_url",
+        "share_photo",
     }
     assert body["phone_verified"] is True
     assert body["phone"] == "+14155550100"
@@ -72,8 +74,8 @@ async def test_me_locked_shows_the_same_lock_to_both(
 
     assert alice_lock["relationship_id"] == bob_lock["relationship_id"] == str(rel.id)
     assert alice_lock["locked_at"] == bob_lock["locked_at"]
-    assert alice_lock["partner"] == {"id": bob_me["id"], "first_name": "Bob", "last_name": "A"}
-    assert bob_lock["partner"] == {"id": alice_me["id"], "first_name": "Alice", "last_name": "A"}
+    assert alice_lock["partner"] == {"id": bob_me["id"], "first_name": "Bob", "last_name": "A", "photo_url": None}
+    assert bob_lock["partner"] == {"id": alice_me["id"], "first_name": "Alice", "last_name": "A", "photo_url": None}
 
 
 async def test_ended_lock_shows_single(client: httpx.AsyncClient, db: AsyncSession, signup: SignupFn) -> None:

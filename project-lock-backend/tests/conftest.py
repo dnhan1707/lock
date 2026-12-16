@@ -45,8 +45,9 @@ from app.db.base import Base  # noqa: E402
 from app.db.models.user import User  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.services import push  # noqa: E402
+from app.services import photos, push  # noqa: E402
 from app.services.accounts import purge_due_accounts  # noqa: E402
+from app.services.photo_store import MemoryPhotoStore  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PASSWORD = "correct horse battery"
@@ -117,6 +118,14 @@ class FakeExpo:
         """Forget what was sent so far (after it has all been sent)."""
         await push.drain()
         self.messages.clear()
+
+
+@pytest.fixture(autouse=True)
+def photo_store(monkeypatch: pytest.MonkeyPatch) -> MemoryPhotoStore:
+    """Photos are kept in memory in tests: nothing is written to disk."""
+    store = MemoryPhotoStore()
+    monkeypatch.setattr(photos, "store", store)
+    return store
 
 
 @pytest.fixture(autouse=True)

@@ -27,7 +27,7 @@ from app.db.models.refresh_token import RefreshToken
 from app.db.models.relationship import Relationship, RelationshipMember
 from app.db.models.user import User
 from app.schemas.user import DeletionInfo
-from app.services import push
+from app.services import photos, push
 from app.services.breakups import active_lock, end_relationship
 from app.services.locks import lock_users
 
@@ -114,8 +114,9 @@ async def cancel_deletion(db: AsyncSession, user: User) -> None:
     await db.commit()
 
 
-async def _remove(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
-    """Delete the user and their data. Caller holds the row locks and commits."""
+async def _remove(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> str | None:
+    """Delete the user and their data. Caller holds the row locks and commits, then deletes the photo file
+    (returned) with photos.forget_file: a file can't be rolled back, so it goes only once the commit worked."""
     await _end_lock_if_any(db, user_id, now)
 
     await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user_id))
@@ -137,9 +138,11 @@ async def _remove(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
         await db.execute(delete(BreakupRequest).where(BreakupRequest.relationship_id.in_(orphan_ids)))
         await db.execute(delete(Relationship).where(Relationship.id.in_(orphan_ids)))
 
-    phone = await db.scalar(select(User.phone).where(User.id == user_id))
+    phone, photo_key = (await db.execute(select(User.phone, User.photo_key).where(User.id == user_id))).one()
     await db.execute(delete(PhoneCode).where(PhoneCode.phone == phone))
+    # Their photo reports and upload records go with the user row: ON DELETE CASCADE.
     await db.execute(delete(User).where(User.id == user_id))
+    return photo_key
 
 
 async def purge_due_accounts(db: AsyncSession) -> int:
@@ -158,8 +161,9 @@ async def purge_due_accounts(db: AsyncSession) -> int:
         if user is None or user.delete_after is None or user.delete_after > now:
             await db.rollback()
             continue
-        await _remove(db, user_id, now)
+        photo_key = await _remove(db, user_id, now)
         await db.commit()
+        photos.forget_file(photo_key)
         removed += 1
     if removed:
         log.info("Removed %d account(s) whose deletion date had passed", removed)

@@ -207,7 +207,7 @@ Goal: while you're locked, your profile shows your partner's face. Someone who l
 | --- | --- |
 | Not locked | Your own photo (or your initials) |
 | Locked with Bob | **Bob's photo**, with a small 🔒 badge |
-| Locked with Bob, and Bob doesn't share his photo | Bob's initials with a ❤️ |
+| Locked with Bob, and Bob doesn't share his photo (or has none) | On your own home and profile: Bob's initials with a ❤️. In lookups: just a ❤️, because initials would give away part of his name. |
 
 - **This changes a v3 rule.** In v3 a searcher never learned anything about your partner. Now they can see your current partner's **face**, but still not their name. Past partners are never shown in any way.
 - Your own profile page shows it the same way, so you see what others see.
@@ -267,6 +267,7 @@ Goal: while you're locked, your profile shows your partner's face. Someone who l
 - **No automatic photo check.** Until the nudity filter is added, only reports catch bad photos.
 - **No way to block someone yet.** App stores require it for apps where users upload photos; it comes before store release.
 - **Photos live on one server.** Fine on your computer; they move to a storage service before going online.
+- **A link already given out keeps working for a few minutes.** Turning sharing off or changing your photo takes effect at once for anyone who opens or refreshes a profile, but someone who already loaded your photo can keep it on screen until the link expires (about 10–15 minutes).
 
 ## Roadmap
 

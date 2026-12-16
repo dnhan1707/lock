@@ -551,12 +551,17 @@ Errors: `422 INVALID_PHONE`, `429 TOO_MANY_LOOKUPS`, `403 PHONE_NOT_VERIFIED`.
 
 ## Version 4
 
-Spec: [versions/version4.md](../versions/version4.md). Part 1: push notifications. Part 2: harder to hide (no `DELETE /me` any more; `GET /users/lookup` adds `joined_at` and `leaving`).
+Spec: [versions/version4.md](../versions/version4.md). Part 1: push notifications. Part 2: harder to hide (no `DELETE /me` any more; `GET /users/lookup` adds `joined_at` and `leaving`). Part 3: profile photos and the partner photo.
 
 | Method | Path | Auth | Status |
 | --- | --- | --- | --- |
 | PUT | `/me/push-token` | yes | Done |
 | POST | `/auth/logout` (now takes `push_token`) | no | Done |
+| PUT | `/me/photo` | yes | Done |
+| DELETE | `/me/photo` | yes | Done |
+| PUT | `/me/photo-sharing` | yes | Done |
+| GET | `/photos/{key}?expires=…&sig=…` | no (signed link) | Done |
+| POST | `/photos/{key}/reports` | yes | Done |
 
 ### `PUT /me/push-token`
 
@@ -590,3 +595,37 @@ Sent through Expo's push service after the change is saved. Each message:
 `data` never holds more than `type`: the app refreshes and shows the real state. Repeats, failed requests and the losing side of a race send nothing. A failing push service never fails the request.
 
 Settings: `PUSH_ENABLED` (default true), `EXPO_ACCESS_TOKEN` (only if the Expo project requires it), `PUSH_MAX_PHONES` (10), `DELETION_REMINDER_DAYS` (3).
+
+### Photos: how they fit together
+
+- **Links.** Every `photo_url` is a relative, signed link: `/photos/<key>?expires=<unix time>&sig=<signature>`. Add the API address in front. It works without logging in (an image view can't send a token) and stops working after `PHOTO_LINK_SECONDS` (600) plus up to 5 minutes; the time is rounded so the same link comes back for a while and the image stays cached. Ask for the profile again to get a fresh one.
+- **Whose face.** `GET /me` has your own `photo_url` and `share_photo`. While locked, `lock.partner.photo_url` is your partner's photo, null if they have none or don't share it (show their initials with a heart). `GET /users/lookup` gives the face to show in `photo_url`: single → their own photo; locked → their partner's photo if the partner shares it, else null (show a heart). `photo_is_own` tells which. Never the partner's name.
+- All photo routes except `GET /photos/{key}` need a verified account (`403 PHONE_NOT_VERIFIED`).
+
+### `PUT /me/photo`
+
+Body: the image file itself (not a form), with `Content-Type: image/jpeg`, `image/png` or `image/heic`. The server looks at the bytes, not the header. JPEG, PNG or HEIC, up to `PHOTO_MAX_BYTES` (5 MB).
+
+The photo is turned upright, shrunk to at most `PHOTO_MAX_SIDE` (1024) pixels, see-through parts are made white, and it is saved again as JPEG **without any hidden data** (EXIF, including GPS location). Replaces the old photo; the old file is deleted.
+
+Response `200`: `{ "photo_url": "/photos/…" }`.
+
+Errors: `422 INVALID_PHOTO` (not a JPEG/PNG/HEIC photo, damaged, or a tiny file that unpacks into a huge image), `413 PHOTO_TOO_BIG`, `429 TOO_MANY_PHOTO_UPLOADS` (more than `PHOTO_UPLOADS_PER_HOUR`, 10, in the last hour).
+
+### `DELETE /me/photo`
+
+Remove your photo; initials are shown again. Response `204`, also when there was no photo.
+
+### `PUT /me/photo-sharing`
+
+Body: `{ "share": false }`. Response `204`. Works at once, also in the middle of a lock: your partner's profile and lookups stop showing your face. Your own profile keeps your photo.
+
+### `GET /photos/{key}?expires=…&sig=…`
+
+The photo as `image/jpeg`, with `Cache-Control: private`. Errors: `404 PHOTO_NOT_FOUND` (wrong signature, or the photo was replaced or removed), `410 PHOTO_LINK_EXPIRED`, `422` (missing or malformed parts).
+
+### `POST /photos/{key}/reports`
+
+Body: `{ "reason": "nudity" | "not_a_person" | "offensive" | "other" }`. Response `204`. Saved for review; the photo stays up. Reporting the same photo again counts once. `{key}` is the part of the link after `/photos/`.
+
+Errors: `404 PHOTO_NOT_FOUND`, `409 OWN_PHOTO`, `422` for an unknown reason.

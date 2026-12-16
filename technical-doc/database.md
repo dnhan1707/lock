@@ -197,7 +197,8 @@ The background clean-up, for every user with `delete_after <= now()`, in one tra
 3. Delete their `refresh_tokens`, every `invites` row they sent or answered, and the `breakup_requests` they sent.
 4. Set `relationships.ended_by` to null where it was them (their ex still sees "ended the lock with you", without a name).
 5. Delete their `relationship_members` rows. Delete any `relationships` row with no members left (and its invites and breakup requests).
-6. Delete any `phone_codes` for their number (v3), then the `users` row. The phone number is free again. Their `push_tokens` (v4) go with it (`ON DELETE CASCADE`).
+6. Delete any `phone_codes` for their number (v3), then the `users` row. The phone number is free again. Their `push_tokens`, `photo_uploads` and `photo_reports` (by or about them) (v4) go with it (`ON DELETE CASCADE`).
+7. After the commit, delete their photo file (v4). A file can't be rolled back, so it goes only once the database change is saved.
 
 # Version 3
 
@@ -268,6 +269,37 @@ The clean-up job reminds each account whose `delete_after` is within `DELETION_R
 ## Sending notifications
 
 Nothing is stored about the messages themselves. A service that changes something queues the message on its database session (`app/services/push.py`); a SQLAlchemy `after_commit` hook sends the queue in the background once the transaction commits, and `after_rollback` drops it. So a failed or losing transaction (for example the second of two simultaneous accepts) never notifies anyone.
+
+## Profile photos (part 3)
+
+Migration `97ceff9086c6_v4_photos`.
+
+### `users`: new columns
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `photo_key` | text, null, unique | The photo file's name in the photo store (24 random URL-safe characters + `.jpg`). Null = no photo. A new upload gets a new key; the old file is deleted after the commit. |
+| `share_photo` | boolean, default true | "Show my photo on my partner's profile". |
+
+### `photo_uploads`
+
+One row per upload, only to allow `PHOTO_UPLOADS_PER_HOUR` (10). Rows older than a day are deleted by the clean-up job. `user_id` → `users` (`ON DELETE CASCADE`); index on `(user_id, created_at)`. The count is read while holding the user's row lock, so simultaneous uploads count one at a time.
+
+### `photo_reports`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `reporter_id` | uuid → users, cascade | Who reported. |
+| `owner_id` | uuid → users, cascade, indexed | Whose photo it was. |
+| `photo_key` | text | Which photo (a later photo is a different key). |
+| `reason` | text | `nudity`, `not_a_person`, `offensive` or `other`. |
+| `created_at` | timestamptz | |
+
+Unique `(reporter_id, photo_key)`: reporting the same photo twice counts once (`ON CONFLICT DO NOTHING`). Nothing reads reports yet; they are kept for review.
+
+### The files
+
+Not in the database. `app/services/photo_store.py` saves them in `PHOTO_DIR` (`/data/photos`, a Docker volume named `photos`), writing to a temporary file and renaming it so nobody reads half a photo. A storage service (Cloudflare R2) replaces this before going online. Tests keep them in memory.
 
 ## Not built yet (comes later)
 

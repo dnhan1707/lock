@@ -57,6 +57,10 @@ The API sends push notifications (invite accepted, lock ended, ...) through Expo
 
 Sending happens in the background after each change is saved; a failure is logged and never fails the request. `PUSH_ENABLED=false` in `.env` turns it off. Tests never send anything: they replace the sender with a fake (`expo` fixture in `tests/conftest.py`).
 
+## Profile photos
+
+Photos are saved in `/data/photos` inside the `api` container, on a Docker volume named `photos`, so they survive restarts. `docker compose down -v` deletes them together with the database. The app gets photos through signed links that expire after about 10 minutes (`GET /photos/...`). Tests keep photos in memory (`photo_store` fixture). Before going online the folder is replaced by a storage service (planned: Cloudflare R2); see `app/services/photo_store.py`.
+
 ## Database migrations (Alembic)
 
 Schema changes are made with migrations. Do not create or alter tables by hand.

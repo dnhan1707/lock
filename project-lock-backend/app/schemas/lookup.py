@@ -23,6 +23,11 @@ class PublicProfile(BaseModel):
         "for accounts 60 days or older (versions/version4.md part 2)."
     )
     leaving: bool = Field(description='The account is scheduled for deletion: the app shows "Leaving Lock".')
+    photo_url: str | None = Field(
+        description="The face to show (Version 4). Single: their own photo. Locked: their partner's photo, if the "
+        "partner shares it. Null: show initials when single, a heart when locked. Relative link; it expires."
+    )
+    photo_is_own: bool = Field(description="photo_url is this person's own face (false: their partner's, or none).")
     is_me: bool = Field(description="You looked up your own number: this is what others see.")
 
 

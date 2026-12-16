@@ -53,9 +53,12 @@ services:
       - "${API_PORT:-8000}:8000"
     volumes:
       - .:/app
+      # Profile photos (Version 4). Kept across restarts; moves to a storage service before going online.
+      - photos:/data/photos
     depends_on:
       migrate:
         condition: service_completed_successfully
 
 volumes:
   pgdata:
+  photos:

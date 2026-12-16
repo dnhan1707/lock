@@ -63,6 +63,8 @@ async def test_single_person_shows_only_the_public_part(client: httpx.AsyncClien
         "past_locks": [],
         "is_me": False,
         "leaving": False,
+        "photo_url": None,
+        "photo_is_own": False,
     }
     assert abs(datetime.now(UTC) - datetime.fromisoformat(joined_at)) < timedelta(minutes=1)
     assert "+1415" not in resp.text and bob.id not in resp.text  # no phone, no id
