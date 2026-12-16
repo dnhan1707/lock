@@ -31,6 +31,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me}
       # Local dev: invite links open the web build of the app. The app's default is projectlock://invite/.
       INVITE_LINK_BASE: ${INVITE_LINK_BASE:-http://localhost:8081/invite/}
+      BREAKUP_LINK_BASE: ${BREAKUP_LINK_BASE:-http://localhost:8081/breakup/}
+      # The fixed phone code (Version 3, no real SMS yet). Set it in .env.
+      VERIFICATION_FIXED_CODE: ${VERIFICATION_FIXED_CODE:-}
+      # Push notifications (Version 4). See .env.example.
+      PUSH_ENABLED: ${PUSH_ENABLED:-true}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
     # Mount the source so migrations and seeders always match the working tree, not the built image.
     volumes:
       - .:/app
@@ -47,9 +53,12 @@ services:
       - "${API_PORT:-8000}:8000"
     volumes:
       - .:/app
+      # Profile photos (Version 4). Kept across restarts; moves to a storage service before going online.
+      - photos:/data/photos
     depends_on:
       migrate:
         condition: service_completed_successfully
 
 volumes:
   pgdata:
+  photos:

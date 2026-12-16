@@ -10,7 +10,9 @@ from app.schemas.user import UserSummary
 InviteStatus = Literal["pending", "expired", "accepted", "declined", "cancelled", "superseded"]
 
 # Why the viewer cannot accept, in the order they are checked.
-CannotAcceptReason = Literal["own_invite", "you_are_locked", "closed", "expired", "sender_is_locked"]
+CannotAcceptReason = Literal[
+    "own_invite", "you_are_locked", "deletion_pending", "closed", "expired", "sender_is_locked"
+]
 
 
 class InviteCreatedResponse(BaseModel):

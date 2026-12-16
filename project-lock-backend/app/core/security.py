@@ -90,3 +90,8 @@ def new_opaque_token() -> tuple[str, bytes]:
 
 def hash_token(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
+
+
+def constant_time_equal(a: bytes, b: bytes) -> bool:
+    """Compare secrets without leaking, through timing, how many leading bytes matched."""
+    return secrets.compare_digest(a, b)

@@ -1,16 +1,16 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
+import { Sticker } from '@/components/ui/sticker';
+import { AppText } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { usePendingInvite } from '@/invites/pending-invite';
+import { usePendingLink } from '@/links/pending-link';
 
 export default function WelcomeScreen() {
-  const theme = useTheme();
-  const pendingInvite = usePendingInvite();
+  const pendingLink = usePendingLink();
   return (
     <Screen
       centered
@@ -22,26 +22,29 @@ export default function WelcomeScreen() {
       }
     >
       <View style={styles.hero}>
-        <Text style={styles.icon} accessibilityElementsHidden importantForAccessibility="no">
-          🔒
-        </Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+        <Sticker emoji="🔐" size={140} />
+        <AppText accessibilityRole="header" variant="display" center>
           Lock
-        </Text>
-        <Text style={[styles.tagline, { color: theme.textSecondary }]}>
+        </AppText>
+        <AppText variant="body" color="textSecondary" center style={styles.tagline}>
           Lock in with your person. One partner, for real.
-        </Text>
+        </AppText>
       </View>
-      {pendingInvite ? (
-        <Notice tone="info" message="Someone invited you to lock in. Sign in or create an account to answer." />
+      {pendingLink ? (
+        <Notice
+          tone="info"
+          message={
+            pendingLink.kind === 'invite'
+              ? 'Someone invited you to lock in. Sign in or create an account to answer.'
+              : "Sign in to answer your partner's request."
+          }
+        />
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: Spacing.two },
-  icon: { fontSize: 64 },
-  title: { fontSize: 44, fontWeight: 700 },
-  tagline: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  hero: { alignItems: 'center', gap: Spacing.three },
+  tagline: { fontSize: 19, lineHeight: 27, maxWidth: 300 },
 });

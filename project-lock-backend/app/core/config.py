@@ -1,4 +1,4 @@
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,11 +26,53 @@ class Settings(BaseSettings):
     invite_ttl_hours: int = 24
     # The token is appended to this to build the link A shares. Later: an https URL with a web fallback.
     invite_link_base: str = "projectlock://invite/"
+    breakup_link_base: str = "projectlock://breakup/"
+
+    # Account deletion: how long a scheduled deletion waits, and how often the API removes accounts
+    # whose time has come (0 turns the background clean-up off; run `python -m app.jobs.purge` instead).
+    account_deletion_days: int = 30
+    purge_interval_seconds: int = 3600
+
+    # Phone codes (Version 3). Real SMS is not built yet: every code is this fixed value, set in .env
+    # (VERIFICATION_FIXED_CODE). Unset means no codes can be sent at all. Refused in production.
+    verification_fixed_code: str | None = None
+    verification_code_ttl_minutes: int = 10
+    verification_max_attempts: int = 5
+    verification_resend_seconds: int = 30
+
+    # Looking someone up by phone number (Version 3): searches allowed per user per hour.
+    lookups_per_hour: int = 30
+
+    # Push notifications (Version 4) through Expo's push service. PUSH_ENABLED=false sends nothing.
+    # EXPO_ACCESS_TOKEN is only needed if "enhanced push security" is turned on for the Expo project.
+    push_enabled: bool = True
+    expo_push_url: str = "https://exp.host/--/api/v2/push/send"
+    expo_access_token: str | None = None
+    push_timeout_seconds: float = 10
+    push_max_phones: int = 10  # phones per account; the oldest is dropped
+    deletion_reminder_days: int = 3  # "Your account will be deleted in 3 days"
+
+    # Profile photos (Version 4 part 3). Kept in this folder for now (a Docker volume); a storage service
+    # (Cloudflare R2) replaces it before the app goes online. Photo links stop working after
+    # photo_link_seconds (rounded up to the next 5 minutes, so the same link is reused for a while).
+    photo_dir: str = "/data/photos"
+    photo_max_bytes: int = 5 * 1024 * 1024
+    photo_max_side: int = 1024  # pixels; bigger photos are shrunk
+    photo_link_seconds: int = 600
+    photo_uploads_per_hour: int = 10
+
+    @field_validator("verification_fixed_code")
+    @classmethod
+    def _blank_means_unset(cls, value: str | None) -> str | None:
+        return value.strip() or None if value is not None else None
 
     @model_validator(mode="after")
     def _refuse_weak_secret_in_production(self) -> "Settings":
         if self.app_env == "production" and (len(self.jwt_secret) < 32 or self.jwt_secret.startswith("dev-")):
             raise ValueError("JWT_SECRET must be a strong random secret (32+ characters) in production")
+        if self.app_env == "production" and self.verification_fixed_code is not None:
+            # A fixed code lets anyone verify any number and reset anyone's password.
+            raise ValueError("VERIFICATION_FIXED_CODE must not be set in production")
         return self
 
 
