@@ -15,6 +15,8 @@ function profile(overrides: Record<string, unknown> = {}) {
     locked_since: '2026-12-01T10:00:00Z',
     past_locks: [{ lasted_days: 130 }, { lasted_days: 0 }],
     is_me: false,
+    joined_at: '2026-03-09T14:30:00Z',
+    leaving: false,
     ...overrides,
   };
 }
@@ -45,8 +47,23 @@ it('finds someone from home and shows only status and how long past locks lasted
   expect(screen.getByText('2 past locks')).toBeOnTheScreen();
   expect(screen.getByText('4 months')).toBeOnTheScreen();
   expect(screen.getByText('Less than a day')).toBeOnTheScreen();
+  expect(screen.getByText('Joined March 2026')).toBeOnTheScreen();
+  expect(screen.queryByText(/Leaving Lock/)).toBeNull();
   expect(screen.queryByText('This is what others see.')).toBeNull();
   expect(server.calls(BOB_KEY)).toHaveLength(1);
+});
+
+it('shows "Leaving Lock" while their account is being deleted (Version 4)', async () => {
+  fakeApi({
+    [BOB_KEY]: {
+      status: 200,
+      body: { profile: profile({ status: 'single', locked_since: null, past_locks: [], leaving: true }) },
+    },
+  });
+  await renderRouter(APP_DIR, { initialUrl: '/lookup' });
+  await type('Phone number', '4155550101');
+  await press('Search');
+  expect(await screen.findByText('Single · Leaving Lock')).toBeOnTheScreen();
 });
 
 it('encodes the number so a "+" survives the URL', async () => {

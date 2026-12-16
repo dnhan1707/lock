@@ -163,11 +163,7 @@ export interface paths {
         get: operations["get_me_me_get"];
         put?: never;
         post?: never;
-        /**
-         * Remove Now
-         * @description Remove my account and all my data right away ("Remove now"; free in v2, paid later).
-         */
-        delete: operations["remove_now_me_delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1000,6 +996,17 @@ export interface components {
              */
             past_locks: components["schemas"]["PastLock"][];
             /**
+             * Joined At
+             * Format: date-time
+             * @description When the account was made. The app shows "Joined 12 days ago", or the month and year for accounts 60 days or older (versions/version4.md part 2).
+             */
+            joined_at: string;
+            /**
+             * Leaving
+             * @description The account is scheduled for deletion: the app shows "Leaving Lock".
+             */
+            leaving: boolean;
+            /**
              * Is Me
              * @description You looked up your own number: this is what others see.
              */
@@ -1361,24 +1368,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
                 };
-            };
-        };
-    };
-    remove_now_me_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

@@ -1,9 +1,11 @@
-/** Deleting your account (versions/version2.md, "Deleting your account"). */
+/**
+ * Deleting your account (versions/version2.md, "Deleting your account"). Since Version 4 it always takes 30 days:
+ * there is no "Remove now".
+ */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { meApi } from '@/api/endpoints';
 import type { MeResponse } from '@/api/types';
-import { useAuth } from '@/auth/auth-context';
 
 import { ME_KEY } from './use-me';
 
@@ -27,14 +29,5 @@ export function useCancelDeletion() {
       queryClient.setQueryData<MeResponse>(ME_KEY, (me) => (me ? { ...me, deletion: null } : me));
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
-  });
-}
-
-/** "Remove now": the account is gone, so this device is signed out too. */
-export function useRemoveNow() {
-  const { signOut } = useAuth();
-  return useMutation({
-    mutationFn: meApi.removeNow,
-    onSuccess: () => signOut(),
   });
 }

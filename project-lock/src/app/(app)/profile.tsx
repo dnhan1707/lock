@@ -15,7 +15,7 @@ import { useHistory } from '@/hooks/use-breakups';
 import { useMe } from '@/hooks/use-me';
 import { useTheme } from '@/hooks/use-theme';
 import { historyLine } from '@/lib/lock-text';
-import { formatDate } from '@/lib/time';
+import { formatDate, joinedLabel } from '@/lib/time';
 
 export default function ProfileScreen() {
   const theme = useTheme();
@@ -59,6 +59,9 @@ export default function ProfileScreen() {
           </AppText>
           <AppText color="textSecondary" center>
             {me.data.phone}
+          </AppText>
+          <AppText variant="small" color="textSecondary" center>
+            {joinedLabel(me.data.created_at)}
           </AppText>
           <View style={[styles.statusPill, { backgroundColor: me.data.lock ? theme.tintSoft : theme.backgroundElement }]}>
             <Text style={styles.statusEmoji} accessibilityElementsHidden importantForAccessibility="no">

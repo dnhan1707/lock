@@ -1,11 +1,11 @@
 /**
  * Version 2 on the real routes, against a fake backend (versions/version2.md): the profile page with its
- * history, and deleting your account (in 30 days, cancel, remove now).
+ * history, and deleting your account (in 30 days, cancel). Since Version 4 there is no "Remove now".
  */
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { fakeApi, me } from '../support/fake-api';
-import { peekStoredTokens, seedStoredTokens } from '../support/memory-storage';
+import { seedStoredTokens } from '../support/memory-storage';
 
 const BOB = { id: 'b', first_name: 'Bob', last_name: 'Tran' };
 const CAROL = { id: 'c', first_name: 'Carol', last_name: 'Le' };
@@ -48,6 +48,7 @@ describe('profile', () => {
 
     expect(await screen.findByText('Alice Nguyen')).toBeOnTheScreen();
     expect(screen.getByText('+14155550100')).toBeOnTheScreen();
+    expect(screen.getByText(/^Joined /)).toBeOnTheScreen(); // when the account was made (Version 4)
     expect(screen.getByText(/^Locked with Bob since/)).toBeOnTheScreen();
 
     expect(await screen.findByText('Locked with Bob')).toBeOnTheScreen();
@@ -118,13 +119,11 @@ describe('deleting the account', () => {
     expect(server.calls('DELETE /me/deletion')).toHaveLength(1);
   });
 
-  it('remove now: deletes, logs out on this device, back to welcome', async () => {
+  it('there is no "Remove now": deleting always waits 30 days (Version 4)', async () => {
     const server = fakeApi({
       'GET /me': { status: 200, body: me() },
       'GET /invites/current': { status: 200, body: { invite: null } },
       'GET /me/history': { status: 200, body: { entries: [] } },
-      'DELETE /me': { status: 204 },
-      'POST /auth/logout': { status: 204 },
     });
     await openProfile();
     await screen.findByText('Alice Nguyen');
@@ -132,10 +131,11 @@ describe('deleting the account', () => {
     await screen.findByText('Delete your account?');
     expect(screen.queryByText(/ends your lock/)).toBeNull(); // single: no lock warning
 
-    await press('Remove now');
-    expect(await screen.findByText('I already have an account')).toBeOnTheScreen();
-    expect(server.calls('DELETE /me')).toHaveLength(1);
-    expect(peekStoredTokens()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete in 30 days' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove now' })).toBeNull();
+    expect(screen.queryByText(/right away/)).toBeNull();
+    expect(screen.getByText(/people who look you up see "Leaving Lock"/)).toBeOnTheScreen();
+    expect(server.keys().filter((k) => k === 'DELETE /me')).toEqual([]);
   });
 
   it('"Keep my account" changes nothing', async () => {

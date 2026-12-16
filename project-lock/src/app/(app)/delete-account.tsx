@@ -1,4 +1,4 @@
-/** Delete account: in 30 days (can be cancelled), or right away (versions/version2.md, step 6). */
+/** Delete account: always in 30 days, and it can be cancelled (versions/version2.md step 6, versions/version4.md part 2). */
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,16 +8,14 @@ import { Screen } from '@/components/ui/screen';
 import { Sticker } from '@/components/ui/sticker';
 import { AppText, Title } from '@/components/ui/text';
 import { Spacing } from '@/constants/theme';
-import { useRemoveNow, useScheduleDeletion } from '@/hooks/use-account';
+import { useScheduleDeletion } from '@/hooks/use-account';
 import { useMe } from '@/hooks/use-me';
 
 export default function DeleteAccountScreen() {
   const me = useMe();
   const schedule = useScheduleDeletion();
-  const removeNow = useRemoveNow();
-  const busy = schedule.isPending || removeNow.isPending;
+  const busy = schedule.isPending;
   const partner = me.data?.lock?.partner.first_name;
-  const failed = schedule.error ?? removeNow.error;
 
   return (
     <Screen
@@ -30,13 +28,6 @@ export default function DeleteAccountScreen() {
             disabled={busy}
             onPress={() => schedule.mutate(undefined, { onSuccess: () => router.back() })}
           />
-          <Button
-            title="Remove now"
-            variant="danger"
-            loading={removeNow.isPending}
-            disabled={busy}
-            onPress={() => removeNow.mutate()}
-          />
           <Button title="Keep my account" variant="ghost" disabled={busy} onPress={() => router.back()} />
         </>
       }
@@ -48,17 +39,14 @@ export default function DeleteAccountScreen() {
           <Notice message={`Deleting your account ends your lock with ${partner}. ${partner} will be told.`} />
         ) : null}
         <AppText center>
-          This deletes your account, your history and all your data. You can create a new account with this phone
-          number later.
+          In 30 days this deletes your account, your history and all your data. You can create a new account with
+          this phone number after that.
         </AppText>
         <AppText color="textSecondary">
-          <AppText variant="bodyStrong">Delete in 30 days:</AppText> you can still log in and cancel until then. You
-          can&apos;t lock in with anyone meanwhile.
+          Until then you can still log in and cancel. You can&apos;t lock in with anyone meanwhile, and people who look
+          you up see &quot;Leaving Lock&quot;.
         </AppText>
-        <AppText color="textSecondary">
-          <AppText variant="bodyStrong">Remove now:</AppText> everything is gone right away and you are logged out.
-        </AppText>
-        {failed ? <Notice message={failed.message} /> : null}
+        {schedule.error ? <Notice message={schedule.error.message} /> : null}
       </View>
     </Screen>
   );

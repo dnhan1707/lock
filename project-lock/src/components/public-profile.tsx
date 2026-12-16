@@ -7,9 +7,12 @@ import { AppText } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { lastedLabel } from '@/lib/duration';
-import { formatDate } from '@/lib/time';
+import { formatDate, joinedLabel } from '@/lib/time';
 
-/** What anyone with a person's number sees: name, status, and how long past locks lasted. */
+/**
+ * What anyone with a person's number sees: name, status, how long past locks lasted, when the account was made,
+ * and "Leaving Lock" while it is being deleted.
+ */
 export function PublicProfileCard({ profile }: { profile: PublicProfile }) {
   const theme = useTheme();
   const locked = profile.status === 'locked' && profile.locked_since;
@@ -32,8 +35,12 @@ export function PublicProfileCard({ profile }: { profile: PublicProfile }) {
           </Text>
           <AppText variant="label">
             {locked ? `Locked since ${formatDate(profile.locked_since!)}` : 'Single'}
+            {profile.leaving ? ' · Leaving Lock' : ''}
           </AppText>
         </View>
+        <AppText variant="small" color="textSecondary" center>
+          {joinedLabel(profile.joined_at)}
+        </AppText>
       </View>
 
       <AppText variant="heading">

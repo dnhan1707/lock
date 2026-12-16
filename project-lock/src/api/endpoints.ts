@@ -52,7 +52,6 @@ export const meApi = {
     api<void>('POST', '/me/lock-ended-notice/dismiss', { body: { relationship_id: relationshipId } }),
   scheduleDeletion: () => api<DeletionInfo>('POST', '/me/deletion'),
   cancelDeletion: () => api<void>('DELETE', '/me/deletion'),
-  removeNow: () => api<void>('DELETE', '/me'),
   /** This phone gets my notifications (v4). Safe to repeat. */
   registerPushToken: (token: string) => api<void>('PUT', '/me/push-token', { body: { token } }),
 };
