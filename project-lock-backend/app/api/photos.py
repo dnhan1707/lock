@@ -15,7 +15,7 @@ router = APIRouter(tags=["photos"])
 PhotoKey = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{24}\.jpg$")]
 
 
-async def _read_body(request: Request) -> bytes:
+async def read_body(request: Request) -> bytes:
     """The raw request body, refusing anything over the size limit without reading it all."""
     declared = request.headers.get("content-length")
     if declared is not None and declared.isdigit() and int(declared) > settings.photo_max_bytes:
@@ -28,23 +28,24 @@ async def _read_body(request: Request) -> bytes:
     return bytes(body)
 
 
-@router.put(
-    "/me/photo",
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {
-                "image/jpeg": {"schema": {"type": "string", "format": "binary"}},
-                "image/png": {"schema": {"type": "string", "format": "binary"}},
-                "image/heic": {"schema": {"type": "string", "format": "binary"}},
-            },
-        }
-    },
-)
+# The OpenAPI description of "the body is an image file", shared with wish photos (Version 5).
+IMAGE_BODY = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "image/jpeg": {"schema": {"type": "string", "format": "binary"}},
+            "image/png": {"schema": {"type": "string", "format": "binary"}},
+            "image/heic": {"schema": {"type": "string", "format": "binary"}},
+        },
+    }
+}
+
+
+@router.put("/me/photo", openapi_extra=IMAGE_BODY)
 async def upload_photo(request: Request, user: VerifiedUser, db: DbSession) -> PhotoUploaded:
     """Set my profile photo. Send the image file itself as the body (JPEG, PNG or HEIC, up to 5 MB).
     It is shrunk, turned upright and saved without any hidden data (no location). Replaces the old photo."""
-    data = await _read_body(request)
+    data = await read_body(request)
     return PhotoUploaded(photo_url=await photo_service.upload(db, user, data))
 
 

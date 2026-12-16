@@ -15,6 +15,8 @@ class PhotoUpload(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # "profile" or "wish" (Version 5): each has its own hourly limit.
+    kind: Mapped[str] = mapped_column(server_default="profile")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

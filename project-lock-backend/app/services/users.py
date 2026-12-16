@@ -9,7 +9,7 @@ from app.db.models.relationship import Relationship, RelationshipMember
 from app.db.models.user import User
 from app.schemas.user import LockInfo, MeResponse, PartnerInfo
 from app.core.errors import AppError
-from app.services import accounts, breakups, photos, verification
+from app.services import accounts, breakups, photos, together, verification
 from app.services.locks import lock_users
 from app.services.verification import CodeSentResponse
 
@@ -32,6 +32,13 @@ async def get_lock(db: AsyncSession, user_id: uuid.UUID) -> LockInfo | None:
     if row is None:
         return None
     relationship, partner = row
+    members = {
+        m.user_id: m
+        for m in await db.scalars(
+            select(RelationshipMember).where(RelationshipMember.relationship_id == relationship.id)
+        )
+    }
+    now = datetime.now(UTC)
     return LockInfo(
         relationship_id=relationship.id,
         locked_at=relationship.locked_at,
@@ -41,6 +48,8 @@ async def get_lock(db: AsyncSession, user_id: uuid.UUID) -> LockInfo | None:
             last_name=partner.last_name,
             photo_url=photos.shared_link(partner),
         ),
+        my_mood=together.mood_info(members.get(user_id), now),
+        partner_mood=together.mood_info(members.get(partner.id), now),
     )
 
 

@@ -61,6 +61,13 @@ class Settings(BaseSettings):
     photo_link_seconds: int = 600
     photo_uploads_per_hour: int = 10
 
+    # Version 5 "Together".
+    mood_fades_after_hours: int = 12  # an older "Right now" isn't shown
+    mood_notify_every_minutes: int = 10  # at most one "Bob: 🎮 Gaming" notification per this many minutes
+    max_plans: int = 200
+    max_wishes: int = 100
+    wish_photo_uploads_per_hour: int = 30
+
     @field_validator("verification_fixed_code")
     @classmethod
     def _blank_means_unset(cls, value: str | None) -> str | None:

@@ -148,7 +148,9 @@ async def upload(db: AsyncSession, user: User, data: bytes) -> str:
     await lock_users(db, user_id)
     now = datetime.now(UTC)
     recent = select(func.count()).where(
-        PhotoUpload.user_id == user_id, PhotoUpload.created_at > now - timedelta(hours=1)
+        PhotoUpload.user_id == user_id,
+        PhotoUpload.kind == "profile",
+        PhotoUpload.created_at > now - timedelta(hours=1),
     )
     if (await db.scalar(recent) or 0) >= settings.photo_uploads_per_hour:
         await db.rollback()

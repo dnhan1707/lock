@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.together import MoodInfo
+
 
 class UserSummary(BaseModel):
     """The public part of another user: what a partner or invite sender sees."""
@@ -28,6 +30,10 @@ class LockInfo(BaseModel):
     relationship_id: uuid.UUID
     locked_at: datetime
     partner: PartnerInfo
+    my_mood: MoodInfo | None = Field(default=None, description='My "Right now" (Version 5). Null if none or faded.')
+    partner_mood: MoodInfo | None = Field(
+        default=None, description='My partner\'s "Right now" (Version 5). Null if none or older than 12 hours.'
+    )
 
 
 # Who ended a lock, from the viewer's side. The app words it ("You ended…", "Alice ended…", "You and Alice…").

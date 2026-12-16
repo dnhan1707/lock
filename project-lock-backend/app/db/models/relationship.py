@@ -46,3 +46,9 @@ class RelationshipMember(Base):
     # When this person was shown that the lock ended ("Alice ended your lock."). Null = not shown yet.
     # Set right away for whoever ended it; they already know.
     end_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "Right now" (Version 5): what this person is up to, for their partner. One of app/core/together.py MOODS.
+    mood: Mapped[str | None]
+    mood_note: Mapped[str | None]
+    mood_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Last time the partner was notified about a status, to notify at most every few minutes.
+    mood_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

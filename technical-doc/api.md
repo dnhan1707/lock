@@ -629,3 +629,55 @@ The photo as `image/jpeg`, with `Cache-Control: private`. Errors: `404 PHOTO_NOT
 Body: `{ "reason": "nudity" | "not_a_person" | "offensive" | "other" }`. Response `204`. Saved for review; the photo stays up. Reporting the same photo again counts once. `{key}` is the part of the link after `/photos/`.
 
 Errors: `404 PHOTO_NOT_FOUND`, `409 OWN_PHOTO`, `422` for an unknown reason.
+
+## Version 5
+
+Spec: [versions/version5.md](../versions/version5.md). "Together": Right now, Our list, wishlists. Everything about the couple answers `409 NOT_LOCKED` without a lock; your own wishlist works any time. All routes need a verified account.
+
+| Method | Path | Auth | Status |
+| --- | --- | --- | --- |
+| PUT | `/lock/mood` | yes | Done |
+| DELETE | `/lock/mood` | yes | Done |
+| GET | `/lock/plans` | yes | Done |
+| POST | `/lock/plans` | yes | Done |
+| PATCH | `/lock/plans/{id}` | yes | Done |
+| DELETE | `/lock/plans/{id}` | yes | Done |
+| GET | `/wishlist` | yes | Done |
+| POST | `/wishlist` | yes | Done |
+| PATCH | `/wishlist/{id}` | yes | Done |
+| DELETE | `/wishlist/{id}` | yes | Done |
+| PUT | `/wishlist/{id}/photo` | yes | Done |
+| DELETE | `/wishlist/{id}/photo` | yes | Done |
+| GET | `/lock/partner-wishlist` | yes | Done |
+| PUT | `/lock/partner-wishlist/{id}/claim` | yes | Done |
+| DELETE | `/lock/partner-wishlist/{id}/claim` | yes | Done |
+
+### Right now
+
+`PUT /lock/mood` with `{ "mood": "gaming", "note": "finally beat level 7" }`. `mood` is one of `gaming, coffee, working, studying, working_out, cooking, eating, on_the_road, travelling, shopping, watching, music, sleeping, self_care, out_with_friends, missing_you, happy, chill, tired, stressed, sick, need_a_hug, excited` (emoji and labels: `app/core/together.py`). `note` is optional, up to 60 characters. Response `200`: `{ "mood", "note", "set_at" }`.
+
+`GET /me` → `lock.my_mood` and `lock.partner_mood` (same shape, or null). A status older than `MOOD_FADES_AFTER_HOURS` (12) is null. The partner gets a notification ("Bob: 🎮 Gaming" / the note) at most every `MOOD_NOTIFY_EVERY_MINUTES` (10). `DELETE /lock/mood` clears it quietly (`204`). Statuses belong to the lock: a new lock starts with none.
+
+### Our list
+
+A plan: `{ "id", "title", "kind", "added_by": "me" | "partner" | null, "created_at", "done_at", "done_by": "me" | "partner" | null }`. `kind`: `food, trip, watch, outdoors, make, event, other`. `added_by` is null when that account was deleted.
+
+- `GET /lock/plans` → `{ "plans": [...] }`: open plans newest first, then done ones.
+- `POST /lock/plans` `{ "title", "kind" }` → `201`. Title 1–80 characters. At most `MAX_PLANS` (200): `409 TOO_MANY_PLANS`. The partner is notified ("Alice added a plan 📝").
+- `PATCH /lock/plans/{id}`: any of `title`, `kind`, `done`. `done: true` ticks it off once (a second tick changes nothing) and notifies the partner ("Bob ticked off a plan 🎉"); `done: false` brings it back.
+- `DELETE /lock/plans/{id}` → `204`.
+- Another couple's plan, or a deleted one: `404 PLAN_NOT_FOUND`. Both people's rows are locked while changing the list, so simultaneous taps happen one after the other.
+
+### Wishlists
+
+A wish: `{ "id", "title", "link", "price", "note", "starred", "photo_url", "received_at", "created_at" }`. Your partner's view adds `claimed_by_me`. Order: starred first, then newest; received ones last.
+
+- `GET /wishlist`: your own. **Never** says whether your partner claimed anything.
+- `POST /wishlist` `{ "title", "link"?, "price"?, "note"?, "starred"? }` → `201`. Title 1–80, price up to 20, note up to 200, link an `http`/`https` address up to 500 characters (`422` otherwise). At most `MAX_WISHES` (100): `409 TOO_MANY_WISHES`. If you're locked, your partner is notified ("Bob added a wish 🎁").
+- `PATCH /wishlist/{id}`: only the fields sent change; `null` clears `link`, `price` or `note`. `received: true` is "Got it 🎉".
+- `DELETE /wishlist/{id}` → `204` (its photo file is deleted).
+- `PUT /wishlist/{id}/photo`: the image file as the body, cleaned like `PUT /me/photo`. Its own hourly limit, `WISH_PHOTO_UPLOADS_PER_HOUR` (30). `DELETE /wishlist/{id}/photo` removes it. Both return the wish.
+- Someone else's wish, or a deleted one: `404 WISH_NOT_FOUND`.
+- `GET /lock/partner-wishlist` → `{ "wishes": [...] }` with `claimed_by_me`.
+- `PUT /lock/partner-wishlist/{id}/claim` ("I'll get this 🎁") / `DELETE …/claim` → `204`. Only you see it. A claim counts only during the lock it was made in.
+

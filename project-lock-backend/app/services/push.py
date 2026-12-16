@@ -77,6 +77,25 @@ def notify_breakup_declined(db: AsyncSession, sender_id: uuid.UUID, by: str) -> 
     _queue(db, sender_id, "breakup_declined", f"{by} wants to stay locked", "Your lock continues.")
 
 
+# Version 5 "Together" (versions/version5.md).
+
+
+def notify_mood(db: AsyncSession, partner_id: uuid.UUID, by: str, emoji: str, label: str, note: str | None) -> None:
+    _queue(db, partner_id, "mood", f"{by}: {emoji} {label}", note or "Right now")
+
+
+def notify_plan_added(db: AsyncSession, partner_id: uuid.UUID, by: str, title: str) -> None:
+    _queue(db, partner_id, "plan_added", f"{by} added a plan 📝", title)
+
+
+def notify_plan_done(db: AsyncSession, partner_id: uuid.UUID, by: str, title: str) -> None:
+    _queue(db, partner_id, "plan_done", f"{by} ticked off a plan 🎉", title)
+
+
+def notify_wish_added(db: AsyncSession, partner_id: uuid.UUID, by: str, title: str) -> None:
+    _queue(db, partner_id, "wish_added", f"{by} added a wish 🎁", title)
+
+
 def notify_deletion_soon(db: AsyncSession, user_id: uuid.UUID, delete_after: datetime, now: datetime) -> None:
     days = max(1, math.ceil((delete_after - now).total_seconds() / 86400))
     when = "tomorrow" if days == 1 else f"in {days} days"

@@ -301,6 +301,49 @@ Unique `(reporter_id, photo_key)`: reporting the same photo twice counts once (`
 
 Not in the database. `app/services/photo_store.py` saves them in `PHOTO_DIR` (`/data/photos`, a Docker volume named `photos`), writing to a temporary file and renaming it so nobody reads half a photo. A storage service (Cloudflare R2) replaces this before going online. Tests keep them in memory.
 
+# Version 5
+
+Spec: [versions/version5.md](../versions/version5.md). Migration `bda3aeb08fd3_v5_together`.
+
+## `relationship_members`: "Right now"
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `mood` | text, null | One of the keys in `app/core/together.py`. |
+| `mood_note` | text, null | Up to 60 characters. |
+| `mood_set_at` | timestamptz, null | Shown for 12 hours. |
+| `mood_notified_at` | timestamptz, null | Last notification to the partner (at most one per 10 minutes). |
+
+On the member row, so a status belongs to one person in one lock and disappears with it. Changed while holding the person's `users` row lock.
+
+## `plans` ("Our list")
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `relationship_id` | uuid → relationships, `ON DELETE CASCADE`, indexed | The lock it belongs to. |
+| `title`, `kind` | text | |
+| `added_by`, `done_by` | uuid → users, null, `ON DELETE SET NULL` | Null = deleted account. |
+| `done_at` | timestamptz, null | |
+| `created_at` | timestamptz | |
+
+Changes take both people's `users` row locks (`breakups._lock_couple`), which also re-checks the lock is still active.
+
+## `wishes`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `user_id` | uuid → users, `ON DELETE CASCADE`, indexed | The owner. Wishes belong to the person, not the lock. |
+| `title`, `link`, `price`, `note` | text (link, price, note null) | |
+| `starred` | boolean, default false | |
+| `photo_key` | text, null, unique | File in the photo store, like `users.photo_key`. |
+| `received_at` | timestamptz, null | "Got it". |
+| `claimed_in` | uuid → relationships, null, `ON DELETE SET NULL` | "I'll get this": the lock it was claimed in. It counts only while that lock is the claimer's active one, so the claim is forgotten when the lock ends. Never shown to the owner. |
+| `created_at` | timestamptz | |
+
+`photo_uploads` gets `kind` (`profile` or `wish`, default `profile`): each kind has its own hourly limit. Removing an account also deletes its wish photo files after the commit.
+
 ## Not built yet (comes later)
 
 - Real SMS sending (the very last step before release).
