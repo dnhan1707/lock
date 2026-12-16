@@ -32,6 +32,10 @@ To try it on your phone (one-time setup, needs an Expo account; the project is a
 3. Start the app server as usual (`npx expo start`) and open the project in the development build.
 4. Log in, tap **Turn on**, and have someone accept your invite.
 
+## Photos (Version 4)
+
+Profile photos are picked with `expo-image-picker` (library or camera, cropped square) and sent to `PUT /me/photo` as the file itself. The backend gives back short-lived links (`/photos/...?expires=...&sig=...`); `src/photos/source.ts` adds the API address. Tests replace the picker with `__tests__/support/fake-photos.ts`. On a real phone, the first "Take a photo" asks for camera access; the photo library needs no permission on recent iOS and Android.
+
 ## Checks
 
 ```bash

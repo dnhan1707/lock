@@ -30,6 +30,7 @@ export type CodeSentResponse = Schemas['CodeSentResponse'];
 export type PasswordResetRequest = Schemas['PasswordResetRequest'];
 export type LookupResponse = Schemas['LookupResponse'];
 export type PublicProfile = Schemas['PublicProfile'];
+export type PhotoReportReason = Schemas['PhotoReportRequest']['reason'];
 
 /** The error body every backend error uses. */
 export type ErrorBody = { code: string; message: string; details?: unknown };

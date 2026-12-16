@@ -36,6 +36,14 @@
       ],
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lock uses your photos so you can pick a profile photo.",
+          "cameraPermission": "Lock uses the camera so you can take a profile photo.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#FF4F7E"

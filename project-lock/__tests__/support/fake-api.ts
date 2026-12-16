@@ -17,6 +17,9 @@ export type FakeRequest = {
   path: string;
   body: unknown;
   authorization: string | null;
+  contentType: string | null;
+  /** A non-JSON body (a photo upload), as sent. */
+  raw: unknown;
 };
 export type FakeResponse = { status: number; body?: unknown; raw?: string } | 'network-error';
 export type Route = FakeResponse | ((request: FakeRequest) => FakeResponse | Promise<FakeResponse>);
@@ -34,6 +37,8 @@ export function fakeApi(initialRoutes: Record<string, Route> = {}) {
       path,
       body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
       authorization: headers.Authorization ?? null,
+      contentType: headers['Content-Type'] ?? null,
+      raw: typeof init.body === 'string' ? undefined : init.body,
     };
     const key = `${method} ${path}`;
     log.push({ ...request, key });
@@ -89,6 +94,8 @@ export function me(overrides: Record<string, unknown> = {}) {
     lock: null,
     lock_ended_notice: null,
     deletion: null,
+    photo_url: null,
+    share_photo: true,
     ...overrides,
   };
 }

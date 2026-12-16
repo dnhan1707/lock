@@ -1,13 +1,16 @@
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { PublicProfile } from '@/api/types';
-import { Avatar } from '@/components/ui/avatar';
+import { Avatar, HeartAvatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { AppText } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { lastedLabel } from '@/lib/duration';
 import { formatDate, joinedLabel } from '@/lib/time';
+import { photoKey } from '@/photos/source';
 
 /**
  * What anyone with a person's number sees: name, status, how long past locks lasted, when the account was made,
@@ -25,7 +28,7 @@ export function PublicProfileCard({ profile }: { profile: PublicProfile }) {
         </View>
       ) : null}
       <View style={styles.header}>
-        <Avatar name={profile.first_name} size={88} />
+        <Face profile={profile} />
         <AppText accessibilityRole="header" variant="title" center>
           {profile.first_name} {profile.last_name}
         </AppText>
@@ -43,6 +46,14 @@ export function PublicProfileCard({ profile }: { profile: PublicProfile }) {
         </AppText>
       </View>
 
+      {profile.photo_url && !profile.is_me ? (
+        <Button
+          title="Report photo"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/report-photo', params: { key: photoKey(profile.photo_url!) } })}
+        />
+      ) : null}
+
       <AppText variant="heading">
         {count === 0 ? 'No past locks' : `${count} past ${count === 1 ? 'lock' : 'locks'}`}
       </AppText>
@@ -56,6 +67,21 @@ export function PublicProfileCard({ profile }: { profile: PublicProfile }) {
       ))}
     </Card>
   );
+}
+
+/**
+ * Single: their own photo or initial. Locked: their partner's face with a 🔒 (Version 4), or just a heart:
+ * the partner's initial would give away part of a name.
+ */
+function Face({ profile }: { profile: PublicProfile }) {
+  if (profile.photo_url) {
+    return profile.photo_is_own ? (
+      <Avatar name={profile.first_name} photoUrl={profile.photo_url} size={88} />
+    ) : (
+      <Avatar name={profile.first_name} photoUrl={profile.photo_url} photoLabel="Their partner's photo" badge="🔒" size={88} />
+    );
+  }
+  return profile.status === 'locked' ? <HeartAvatar size={88} /> : <Avatar name={profile.first_name} size={88} />;
 }
 
 const styles = StyleSheet.create({

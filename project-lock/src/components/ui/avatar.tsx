@@ -1,22 +1,83 @@
+import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AvatarColors, Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { photoSource } from '@/photos/source';
 
-/** A round bubble with someone's initial, in a pastel picked from their name. */
-export function Avatar({ name, size = 72 }: { name: string; size?: number }) {
+type AvatarProps = {
+  /** Whose initial to show when there is no photo; also picks the pastel colour. */
+  name: string;
+  size?: number;
+  /** A photo link from the backend. Shown instead of the initial. */
+  photoUrl?: string | null;
+  /** Read out for the photo, for example "Bob's photo". */
+  photoLabel?: string;
+  /** A small emoji in the corner: 🔒 on a partner's photo, ❤️ on a partner's initial (Version 4). */
+  badge?: string;
+};
+
+/** A round bubble with someone's photo, or their initial in a pastel picked from their name. */
+export function Avatar({ name, size = 72, photoUrl, photoLabel, badge }: AvatarProps) {
   const theme = useTheme();
   const color = AvatarColors[hash(name) % AvatarColors.length];
+  const round = { width: size, height: size, borderRadius: size / 2, borderColor: theme.surface };
+  return (
+    <View>
+      {photoUrl ? (
+        <Image
+          testID="avatar-photo"
+          accessible
+          accessibilityLabel={photoLabel ?? `${name}'s photo`}
+          source={{ uri: photoSource(photoUrl) }}
+          contentFit="cover"
+          style={[styles.bubble, round]}
+        />
+      ) : (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          style={[styles.bubble, round, { backgroundColor: color }]}
+        >
+          <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
+        </View>
+      )}
+      {badge ? <Badge emoji={badge} size={size} /> : null}
+    </View>
+  );
+}
+
+/** A heart in place of a face: someone who is locked, whose partner's photo isn't shown. */
+export function HeartAvatar({ size = 72 }: { size?: number }) {
+  const theme = useTheme();
   return (
     <View
+      accessible
+      accessibilityLabel="Locked"
+      style={[
+        styles.bubble,
+        { width: size, height: size, borderRadius: size / 2, borderColor: theme.surface, backgroundColor: theme.tintSoft },
+      ]}
+    >
+      <Text style={{ fontSize: size * 0.45 }}>❤️</Text>
+    </View>
+  );
+}
+
+function Badge({ emoji, size }: { emoji: string; size: number }) {
+  const theme = useTheme();
+  const badge = Math.max(22, size * 0.34);
+  return (
+    <View
+      testID="avatar-badge"
       accessibilityElementsHidden
       importantForAccessibility="no"
       style={[
-        styles.bubble,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderColor: theme.surface },
+        styles.badge,
+        { width: badge, height: badge, borderRadius: badge / 2, backgroundColor: theme.surface, borderColor: theme.surface },
       ]}
     >
-      <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
+      <Text style={{ fontSize: badge * 0.55 }}>{emoji}</Text>
     </View>
   );
 }
@@ -28,6 +89,7 @@ function hash(text: string): number {
 }
 
 const styles = StyleSheet.create({
-  bubble: { alignItems: 'center', justifyContent: 'center', borderWidth: 3 },
+  bubble: { alignItems: 'center', justifyContent: 'center', borderWidth: 3, overflow: 'hidden' },
   initial: { fontFamily: Fonts.black, color: '#2B1B1E' },
+  badge: { position: 'absolute', right: -2, bottom: -2, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
 });

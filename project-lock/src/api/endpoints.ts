@@ -1,5 +1,5 @@
 /** One function per backend endpoint. Contract: technical-doc/api.md. */
-import { api } from './client';
+import { api, type RawBody } from './client';
 import type {
   BreakupRequestCreated,
   BreakupViewResponse,
@@ -19,6 +19,7 @@ import type {
   MyInvite,
   PasswordResetRequest,
   PhoneRequest,
+  PhotoReportReason,
   SignupRequest,
   TokenResponse,
 } from './types';
@@ -65,6 +66,16 @@ export const invitesApi = {
   view: (token: string) => api<InviteViewResponse>('GET', `/invites/${encode(token)}`),
   accept: (token: string) => api<LockInfo>('POST', `/invites/${encode(token)}/accept`),
   decline: (token: string) => api<{ status: 'declined' }>('POST', `/invites/${encode(token)}/decline`),
+};
+
+/** Profile photos (v4 part 3). Photo links in responses are relative and expire: see photoSource(). */
+export const photosApi = {
+  /** The photo file itself as the body (JPEG, PNG or HEIC, up to 5 MB). */
+  upload: (photo: RawBody) => api<{ photo_url: string }>('PUT', '/me/photo', { raw: photo }),
+  remove: () => api<void>('DELETE', '/me/photo'),
+  setSharing: (share: boolean) => api<void>('PUT', '/me/photo-sharing', { body: { share } }),
+  report: (key: string, reason: PhotoReportReason) =>
+    api<void>('POST', `/photos/${encode(key)}/reports`, { body: { reason } }),
 };
 
 /** Look someone up by their full phone number (30 per hour). */

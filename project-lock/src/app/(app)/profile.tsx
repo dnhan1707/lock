@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { HistoryEntry, MeResponse } from '@/api/types';
 import { useAuth } from '@/auth/auth-context';
 import { DeletionBanner } from '@/components/deletion-banner';
-import { Avatar } from '@/components/ui/avatar';
+import { PhotoSettings } from '@/components/photo-settings';
+import { ProfileFace } from '@/components/profile-face';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
@@ -53,7 +54,7 @@ export default function ProfileScreen() {
     >
       <View style={styles.container}>
         <View style={styles.header}>
-          <Avatar name={me.data.first_name} size={96} />
+          <ProfileFace me={me.data} />
           <AppText accessibilityRole="header" variant="title" center>
             {me.data.first_name} {me.data.last_name}
           </AppText>
@@ -74,6 +75,7 @@ export default function ProfileScreen() {
         <View style={styles.privacy}>
           <AppText variant="small" color="textSecondary" center>
             Anyone with your number can see your status and how long your past locks lasted.
+            {me.data.lock ? ' While locked, they see your partner\'s face.' : ''}
           </AppText>
           <Button
             title="See what others see"
@@ -81,6 +83,7 @@ export default function ProfileScreen() {
             onPress={() => router.push({ pathname: '/lookup', params: { phone: me.data.phone } })}
           />
         </View>
+        <PhotoSettings me={me.data} />
         <History />
       </View>
     </Screen>

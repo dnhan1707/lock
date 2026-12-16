@@ -21,7 +21,7 @@ export function SingleHome({ me }: { me: MeResponse }) {
   return (
     <View style={styles.container}>
       <View style={styles.greeting}>
-        <Avatar name={me.first_name} size={56} />
+        <Avatar name={me.first_name} photoUrl={me.photo_url} photoLabel="Your photo" size={56} />
         <AppText accessibilityRole="header" variant="title">
           Hi, {me.first_name}
         </AppText>
@@ -86,6 +86,9 @@ function Waiting({ invite }: { invite: MyInvite }) {
       </AppText>
       <AppText color="textSecondary" center>
         {timeLeftLabel(invite.expires_at, now)}
+      </AppText>
+      <AppText variant="small" color="textSecondary" center>
+        📸 While you&apos;re locked, your photo shows on each other&apos;s profile.
       </AppText>
 
       {link ? (

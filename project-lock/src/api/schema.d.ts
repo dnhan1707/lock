@@ -569,6 +569,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload Photo
+         * @description Set my profile photo. Send the image file itself as the body (JPEG, PNG or HEIC, up to 5 MB).
+         *     It is shrunk, turned upright and saved without any hidden data (no location). Replaces the old photo.
+         */
+        put: operations["upload_photo_me_photo_put"];
+        post?: never;
+        /**
+         * Remove Photo
+         * @description Remove my photo: my initials are shown instead. Fine to call with no photo.
+         */
+        delete: operations["remove_photo_me_photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/photo-sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Photo Sharing
+         * @description Show (or stop showing) my photo on my partner's profile. Works at once, also in the middle of a lock.
+         */
+        put: operations["set_photo_sharing_me_photo_sharing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/photos/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Photo
+         * @description A photo, through a link from GET /me or GET /users/lookup. No login needed (an image view can't send
+         *     one), but the link is signed and stops working after a few minutes.
+         */
+        get: operations["get_photo_photos__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/photos/{key}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Photo
+         * @description Report a photo you can see. Saved for review; the photo stays up. Reporting it again counts once.
+         */
+        post: operations["report_photo_photos__key__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dev/unlock": {
         parameters: {
             query?: never;
@@ -815,7 +901,7 @@ export interface components {
              * Format: date-time
              */
             locked_at: string;
-            partner: components["schemas"]["UserSummary"];
+            partner: components["schemas"]["PartnerInfo"];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -866,6 +952,17 @@ export interface components {
             lock_ended_notice?: components["schemas"]["HistoryEntry"] | null;
             /** @description Set while the account is scheduled for deletion (DELETE /me/deletion cancels). */
             deletion?: components["schemas"]["DeletionInfo"] | null;
+            /**
+             * Photo Url
+             * @description My own photo (Version 4), null if none. Relative link; it expires after a few minutes.
+             */
+            photo_url?: string | null;
+            /**
+             * Share Photo
+             * @description My photo shows on my partner's profile while we're locked.
+             * @default true
+             */
+            share_photo: boolean;
         };
         /**
          * MyBreakupRequest
@@ -936,6 +1033,26 @@ export interface components {
              */
             relationship_id: string;
         };
+        /**
+         * PartnerInfo
+         * @description Your partner, while locked.
+         */
+        PartnerInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /**
+             * Photo Url
+             * @description Their photo, shown on your profile while locked (Version 4). Null if they have none or don't share it: show their initials with a heart. Relative link; it expires after a few minutes.
+             */
+            photo_url?: string | null;
+        };
         /** PasswordResetRequest */
         PasswordResetRequest: {
             /** Phone */
@@ -970,6 +1087,30 @@ export interface components {
             phone: string;
             /** Region */
             region?: string | null;
+        };
+        /** PhotoReportRequest */
+        PhotoReportRequest: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "nudity" | "not_a_person" | "offensive" | "other";
+        };
+        /** PhotoSharingRequest */
+        PhotoSharingRequest: {
+            /**
+             * Share
+             * @description Show my photo on my partner's profile while we're locked.
+             */
+            share: boolean;
+        };
+        /** PhotoUploaded */
+        PhotoUploaded: {
+            /**
+             * Photo Url
+             * @description Link to the new photo (relative to the API address; expires).
+             */
+            photo_url: string;
         };
         /**
          * PublicProfile
@@ -1006,6 +1147,16 @@ export interface components {
              * @description The account is scheduled for deletion: the app shows "Leaving Lock".
              */
             leaving: boolean;
+            /**
+             * Photo Url
+             * @description The face to show (Version 4). Single: their own photo. Locked: their partner's photo, if the partner shares it. Null: show initials when single, a heart when locked. Relative link; it expires.
+             */
+            photo_url: string | null;
+            /**
+             * Photo Is Own
+             * @description photo_url is this person's own face (false: their partner's, or none).
+             */
+            photo_is_own: boolean;
             /**
              * Is Me
              * @description You looked up your own number: this is what others see.
@@ -1895,6 +2046,148 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LookupResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_photo_me_photo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/heic": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoUploaded"];
+                };
+            };
+        };
+    };
+    remove_photo_me_photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_photo_sharing_me_photo_sharing_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoSharingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_photo_photos__key__get: {
+        parameters: {
+            query: {
+                expires: number;
+                sig: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_photo_photos__key__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

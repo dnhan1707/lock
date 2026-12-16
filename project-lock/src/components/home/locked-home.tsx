@@ -29,13 +29,18 @@ export function LockedHome({ me, lock }: { me: MeResponse; lock: LockInfo }) {
     <View style={styles.container}>
       <Card tone="pink">
         <View style={styles.couple}>
-          <Avatar name={me.first_name} size={88} />
+          <Avatar name={me.first_name} photoUrl={me.photo_url} photoLabel="Your photo" size={88} />
           <View style={[styles.heart, { backgroundColor: theme.surface }]}>
             <Text style={styles.heartEmoji} accessibilityElementsHidden importantForAccessibility="no">
               🔒
             </Text>
           </View>
-          <Avatar name={lock.partner.first_name} size={88} />
+          <Avatar
+            name={lock.partner.first_name}
+            photoUrl={lock.partner.photo_url}
+            photoLabel={`${lock.partner.first_name}'s photo`}
+            size={88}
+          />
         </View>
         <AppText accessibilityRole="header" variant="title" center>
           {me.first_name} & {lock.partner.first_name}

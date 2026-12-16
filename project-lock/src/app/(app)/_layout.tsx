@@ -21,6 +21,7 @@ export default function AppLayout() {
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
       <Stack.Screen name="lookup" options={{ title: '' }} />
+      <Stack.Screen name="report-photo" options={{ title: 'Report photo' }} />
     </Stack>
   );
 }

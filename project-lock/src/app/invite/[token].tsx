@@ -103,6 +103,10 @@ function InviteScreen({ token }: { token: string }) {
         {confirming ? (
           <View style={styles.actions}>
             <AppText center>Locking is permanent. You can only be locked with one person. Are you sure?</AppText>
+            <AppText variant="small" color="textSecondary" center>
+              📸 While you&apos;re locked, your photo shows on each other&apos;s profile. You can turn this off on
+              your profile.
+            </AppText>
             <Button title="Yes, lock in" loading={accept.isPending} onPress={() => accept.mutate(undefined, { onSuccess: goHome })} />
             <Button title="Go back" variant="ghost" disabled={accept.isPending} onPress={() => setConfirming(false)} />
           </View>
