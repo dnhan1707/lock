@@ -60,9 +60,3 @@ async def schedule_deletion(user: VerifiedUser, db: DbSession) -> DeletionInfo:
 async def cancel_deletion(user: VerifiedUser, db: DbSession) -> None:
     """Keep my account. Possible any time before the deletion date."""
     await account_service.cancel_deletion(db, user)
-
-
-@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_now(user: VerifiedUser, db: DbSession) -> None:
-    """Remove my account and all my data right away ("Remove now"; free in v2, paid later)."""
-    await account_service.remove_now(db, user)

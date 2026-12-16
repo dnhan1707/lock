@@ -1,22 +1,36 @@
 """Account deletion racing other actions: the end state is always consistent."""
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.relationship import RelationshipMember
 from app.db.models.user import User
+from app.db.session import SessionLocal
+from app.services.accounts import purge_due_accounts
 from tests.conftest import NewUserFn
 
 
-async def test_remove_now_twice_at_once(client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn) -> None:
-    alice = await new_user()
-    responses = await asyncio.gather(*(client.delete("/me", headers=alice.headers) for _ in range(3)))
-    # The first removes the account. The others either see it gone (401) or find nothing left to do (204).
-    assert all(r.status_code in (204, 401) for r in responses)
-    assert any(r.status_code == 204 for r in responses)
+async def test_two_clean_ups_at_once_remove_each_account_once(
+    client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn
+) -> None:
+    """The day-30 clean-up can run from several places at once (two servers): every due account is removed
+    exactly once, and nothing crashes."""
+    people = [await new_user() for _ in range(4)]
+    for person in people:
+        assert (await client.post("/me/deletion", headers=person.headers)).status_code == 200
+    await db.execute(update(User).values(delete_after=datetime.now(UTC) - timedelta(seconds=1)))
+    await db.commit()
+
+    async def clean_up() -> int:
+        async with SessionLocal() as session:
+            return await purge_due_accounts(session)
+
+    removed = await asyncio.gather(clean_up(), clean_up(), clean_up())
+    assert sum(removed) == 4
     assert await db.scalar(select(func.count()).select_from(User)) == 0
 
 

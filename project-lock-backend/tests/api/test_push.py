@@ -16,7 +16,7 @@ from app.core.config import settings
 from app.db.models.push_token import PushToken
 from app.db.models.user import User
 from app.services.accounts import remind_due_deletions
-from tests.conftest import CODE, FakeExpo, NewUserFn, SignupFn, TestUser, bearer
+from tests.conftest import CODE, FakeExpo, NewUserFn, SignupFn, TestUser, bearer, remove_account
 
 
 def _token(name: str) -> str:
@@ -207,17 +207,13 @@ async def test_saying_no_tells_the_one_who_asked(client: httpx.AsyncClient, expo
     )
 
 
-@pytest.mark.parametrize("how", ["schedule", "remove_now"])
 async def test_deleting_an_account_while_locked_tells_the_partner(
-    client: httpx.AsyncClient, expo: FakeExpo, new_user: NewUserFn, how: str
+    client: httpx.AsyncClient, expo: FakeExpo, new_user: NewUserFn
 ) -> None:
     alice, bob = await _people(client, new_user, "Alice", "Bob")
     await _lock(client, alice, bob)
     await expo.clear()
-    if how == "schedule":
-        assert (await client.post("/me/deletion", headers=alice.headers)).status_code == 200
-    else:
-        assert (await client.delete("/me", headers=alice.headers)).status_code == 204
+    assert (await client.post("/me/deletion", headers=alice.headers)).status_code == 200
     [msg] = await expo.sent()
     assert (msg["to"], msg["body"], msg["data"]) == (_token("Bob"), "Alice ended your lock.", {"type": "lock_ended"})
 
@@ -373,7 +369,7 @@ async def test_a_removed_account_forgets_its_phones(
     client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn
 ) -> None:
     [alice] = await _people(client, new_user, "Alice")
-    assert (await client.delete("/me", headers=alice.headers)).status_code == 204
+    await remove_account(client, alice)
     assert await db.scalar(select(func.count()).select_from(PushToken)) == 0
 
 

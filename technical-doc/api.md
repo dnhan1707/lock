@@ -299,7 +299,7 @@ Spec: [versions/version2.md](../versions/version2.md). Ending a lock, the "your 
 | POST | `/me/lock-ended-notice/dismiss` | yes | Done |
 | POST | `/me/deletion` | yes | Done |
 | DELETE | `/me/deletion` | yes | Done |
-| DELETE | `/me` | yes | Done |
+| DELETE | `/me` | yes | Removed in Version 4 (`405`) |
 
 ### History entry
 
@@ -411,7 +411,7 @@ Say no; the lock continues and the asker sees `declined`. Response `200`: `{ "st
 ### Account deletion: how it fits together
 
 - `POST /me/deletion` schedules removal in 30 days. The user can still log in; `GET /me` returns `deletion` so the app shows "Your account will be deleted on …" with **Cancel deletion** (`DELETE /me/deletion`).
-- `DELETE /me` removes everything right away ("Remove now"; free in v2, paid later).
+- There is no way to remove an account right away. `DELETE /me` ("Remove now") existed in v2 and v3 and was removed in Version 4 part 2: it now answers `405`.
 - At the scheduled time the API removes the account by itself (a background task every `PURGE_INTERVAL_SECONDS`, default 1 hour; or by hand: `docker compose run --rm api python -m app.jobs.purge`).
 
 **What removal deletes:** the user, their sessions, every invite they sent or answered, their breakup requests, and their side of every lock. Their ex keeps their own history entry, which now has `partner: null` ("a deleted account"). A lock whose two people are both deleted is removed entirely. The phone number can sign up again as a new account with an empty history.
@@ -436,9 +436,9 @@ Response `200`: `{ "requested_at": "…", "delete_after": "…" }`. Calling it a
 
 Cancel the scheduled deletion. The account stays exactly as it is (an ended lock is not restored). Response `204`. Errors: `409 NO_DELETION_PENDING`.
 
-### `DELETE /me`
+### `DELETE /me` (removed)
 
-Remove the account and all its data now, whether or not a deletion is scheduled. Ends the lock first if there is one. Response `204`; afterwards the access token and refresh token no longer work (`401`).
+Removed in Version 4 part 2: deleting always waits 30 days. Answers `405 Method Not Allowed`, and the account is not touched.
 
 
 ## Version 3
@@ -532,13 +532,17 @@ Response `200`:
     "status": "locked",
     "locked_since": "2026-12-01T10:00:00Z",
     "past_locks": [{ "lasted_days": 120 }, { "lasted_days": 14 }],
-    "is_me": false
+    "is_me": false,
+    "joined_at": "2026-03-09T14:30:00Z",
+    "leaving": false
   }
 }
 ```
 - `profile` is `null` when no account has this number.
 - `past_locks`: ended locks, newest first, only how long each lasted (`0` = less than a day). **Never** the partner, who ended it, or when. The current lock is only `status` and `locked_since`.
 - `is_me`: you looked up your own number ("This is what others see").
+- `joined_at` (Version 4): when the account was made. The app words it ("Joined 12 days ago", or "Joined March 2026" from 60 days).
+- `leaving` (Version 4): the account is scheduled for deletion; the app shows "Leaving Lock". The deletion date is not given out.
 - Accounts with deletion pending are found; removed accounts are not. Locks with people who later deleted their account still count.
 - Only verified users can search (`403 PHONE_NOT_VERIFIED`). Anyone can be found.
 - **30 lookups per hour per user** (`LOOKUPS_PER_HOUR`), counted only for valid numbers. Then `429 TOO_MANY_LOOKUPS` with `details.retry_after`.
@@ -547,7 +551,7 @@ Errors: `422 INVALID_PHONE`, `429 TOO_MANY_LOOKUPS`, `403 PHONE_NOT_VERIFIED`.
 
 ## Version 4
 
-Spec: [versions/version4.md](../versions/version4.md). Part 1: push notifications.
+Spec: [versions/version4.md](../versions/version4.md). Part 1: push notifications. Part 2: harder to hide (no `DELETE /me` any more; `GET /users/lookup` adds `joined_at` and `leaving`).
 
 | Method | Path | Auth | Status |
 | --- | --- | --- | --- |
@@ -577,7 +581,7 @@ Sent through Expo's push service after the change is saved. Each message:
 | --- | --- | --- |
 | `invite_accepted` | the sender | `POST /invites/{token}/accept` (the first time) |
 | `invite_declined` | the sender | `POST /invites/{token}/decline` (the first time) |
-| `lock_ended` | the partner | `POST /lock/end`, or `POST /me/deletion` / `DELETE /me` while locked |
+| `lock_ended` | the partner | `POST /lock/end`, or `POST /me/deletion` while locked |
 | `breakup_requested` | the partner | `POST /lock/breakup-requests` |
 | `breakup_agreed` | the one who asked | `POST /breakups/{token}/agree` (the first time) |
 | `breakup_declined` | the one who asked | `POST /breakups/{token}/decline` (the first time) |

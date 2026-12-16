@@ -13,7 +13,7 @@ from app.db.models.phone_lookup import PhoneLookup
 from app.db.models.relationship import Relationship
 from app.db.models.user import User
 from app.services.lookup import forget_old_lookups
-from tests.conftest import NewUserFn, TestUser
+from tests.conftest import NewUserFn, TestUser, remove_account
 
 # new_user numbers: the first user gets +1 415 555 0100, the next 0101, and so on.
 FIRST, SECOND, THIRD = "+1 415 555 0100", "+1 415 555 0101", "+1 415 555 0102"
@@ -54,6 +54,7 @@ async def test_single_person_shows_only_the_public_part(client: httpx.AsyncClien
     alice, bob = await new_user("Alice"), await new_user("Bob")
     resp = await _lookup(client, alice, "(415) 555-0101")  # any format
     profile = resp.json()["profile"]
+    joined_at = profile.pop("joined_at")
     assert profile == {
         "first_name": "Bob",
         "last_name": "A",
@@ -61,7 +62,9 @@ async def test_single_person_shows_only_the_public_part(client: httpx.AsyncClien
         "locked_since": None,
         "past_locks": [],
         "is_me": False,
+        "leaving": False,
     }
+    assert abs(datetime.now(UTC) - datetime.fromisoformat(joined_at)) < timedelta(minutes=1)
     assert "+1415" not in resp.text and bob.id not in resp.text  # no phone, no id
 
 
@@ -134,11 +137,43 @@ async def test_unverified_people_cannot_search_but_can_be_found(
     assert await _profile(client, alice, SECOND) is not None
 
 
+async def test_joined_is_when_the_account_was_made(
+    client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn
+) -> None:
+    alice, bob = await new_user("Alice"), await new_user("Bob")
+    made = datetime(2026, 3, 9, 14, 30, tzinfo=UTC)
+    await db.execute(update(User).where(User.id == bob.id).values(created_at=made))
+    await db.commit()
+    profile = await _profile(client, alice, SECOND)
+    assert profile is not None
+    assert datetime.fromisoformat(profile["joined_at"]) == made
+
+
+async def test_leaving_while_deletion_is_pending(client: httpx.AsyncClient, new_user: NewUserFn) -> None:
+    """Version 4: "Leaving Lock" shows while the account is being deleted, and goes away when it's cancelled.
+    The join date never changes."""
+    alice, bob = await new_user("Alice"), await new_user("Bob")
+    before = await _profile(client, alice, SECOND)
+    assert before is not None and before["leaving"] is False
+
+    await client.post("/me/deletion", headers=bob.headers)
+    during = await _profile(client, alice, SECOND)
+    assert during is not None and during["leaving"] is True
+    assert set(during) == set(before)  # no deletion date given out
+    mine = await _profile(client, bob, SECOND)
+    assert mine is not None and mine["is_me"] and mine["leaving"] is True  # "See what others see"
+
+    await client.delete("/me/deletion", headers=bob.headers)
+    after = await _profile(client, alice, SECOND)
+    assert after is not None and after["leaving"] is False
+    assert after["joined_at"] == before["joined_at"]
+
+
 async def test_deletion_pending_is_found_removed_is_not(client: httpx.AsyncClient, new_user: NewUserFn) -> None:
     alice, bob, carol = await new_user("Alice"), await new_user("Bob"), await new_user("Carol")
     await client.post("/me/deletion", headers=bob.headers)
     assert await _profile(client, alice, SECOND) is not None
-    await client.delete("/me", headers=carol.headers)
+    await remove_account(client, carol)
     assert await _profile(client, alice, THIRD) is None
 
 
@@ -148,7 +183,7 @@ async def test_locks_with_deleted_accounts_still_count(
     alice, bob, viewer = await new_user("Alice"), await new_user("Bob"), await new_user("Dan")
     rel = await _lock(client, alice, bob)
     await _set_dates(db, rel, locked_days_ago=20, ended_days_ago=None)
-    await client.delete("/me", headers=bob.headers)  # ends the lock, then removes Bob
+    await remove_account(client, bob)  # ends the lock, then removes Bob
     profile = await _profile(client, viewer, FIRST)
     assert profile is not None
     assert profile["status"] == "single"
@@ -160,7 +195,7 @@ async def test_removing_a_searcher_removes_their_search_records(
 ) -> None:
     alice = await new_user("Alice")
     await _lookup(client, alice, SECOND)
-    assert (await client.delete("/me", headers=alice.headers)).status_code == 204
+    await remove_account(client, alice)
     assert await db.scalar(select(func.count()).select_from(PhoneLookup)) == 0
 
 

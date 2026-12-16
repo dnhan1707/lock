@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.models.phone_code import PhoneCode
 from app.db.models.user import User
-from tests.conftest import CODE, PASSWORD, NewUserFn, SignupFn, TestUser, bearer
+from tests.conftest import CODE, PASSWORD, NewUserFn, SignupFn, TestUser, bearer, remove_account
 
 PHONE = "+1 415 555 0100"
 E164 = "+14155550100"
@@ -151,7 +151,6 @@ async def test_unverified_account_can_only_see_me_and_verify(
         ("GET", "/breakups/sometoken"),
         ("GET", "/me/history"),
         ("POST", "/me/deletion"),
-        ("DELETE", "/me"),
     ]
     for method, path in blocked:
         resp = await client.request(method, path, headers=alice.headers)
@@ -293,7 +292,7 @@ async def test_removing_an_account_removes_its_codes(
 ) -> None:
     alice = await new_user("Alice")
     await client.post("/auth/password-reset/code", json={"phone": PHONE})
-    assert (await client.delete("/me", headers=alice.headers)).status_code == 204
+    await remove_account(client, alice)
     assert await db.scalar(select(func.count()).select_from(PhoneCode)) == 0
 
 

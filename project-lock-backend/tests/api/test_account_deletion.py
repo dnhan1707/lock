@@ -12,7 +12,7 @@ from app.db.models.refresh_token import RefreshToken
 from app.db.models.relationship import Relationship
 from app.db.models.user import User
 from app.services.accounts import purge_due_accounts
-from tests.conftest import CODE, PASSWORD, NewUserFn, TestUser
+from tests.conftest import CODE, PASSWORD, NewUserFn, TestUser, remove_account
 
 
 async def _lock(client: httpx.AsyncClient, a: TestUser, b: TestUser) -> str:
@@ -130,20 +130,30 @@ async def test_no_invites_while_deletion_is_pending(client: httpx.AsyncClient, n
 
 async def test_deletion_needs_login(client: httpx.AsyncClient) -> None:
     assert (await client.post("/me/deletion")).status_code == 401
-    assert (await client.delete("/me")).status_code == 401
 
 
-# --- Removal ---------------------------------------------------------------------------------------
+async def test_there_is_no_remove_now(client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn) -> None:
+    """Version 4: deleting always waits 30 days. The old "remove right away" request is refused, so an old
+    app never thinks the account is gone, and the account stays exactly as it was."""
+    alice = await new_user("Alice")
+    resp = await client.delete("/me", headers=alice.headers)
+    assert resp.status_code == 405
+    assert await db.scalar(select(func.count()).select_from(User)) == 1
+    me = await _me(client, alice)
+    assert me["deletion"] is None
 
 
-async def test_remove_now_deletes_everything_and_frees_the_phone(
+# --- Removal (day 30) ------------------------------------------------------------------------------
+
+
+async def test_removal_deletes_everything_and_frees_the_phone(
     client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn
 ) -> None:
     alice = await new_user("Alice")
     phone = (await _me(client, alice))["phone"]
     await client.post("/invites", headers=alice.headers)
 
-    assert (await client.delete("/me", headers=alice.headers)).status_code == 204
+    await remove_account(client, alice)
 
     assert await db.scalar(select(func.count()).select_from(User)) == 0
     assert await db.scalar(select(func.count()).select_from(RefreshToken)) == 0
@@ -166,10 +176,10 @@ async def test_remove_now_deletes_everything_and_frees_the_phone(
     assert again.json()["entries"] == []
 
 
-async def test_remove_now_while_locked(client: httpx.AsyncClient, new_user: NewUserFn) -> None:
+async def test_removal_after_deleting_while_locked(client: httpx.AsyncClient, new_user: NewUserFn) -> None:
     alice, bob = await new_user("Alice"), await new_user("Bob")
     rel = await _lock(client, alice, bob)
-    assert (await client.delete("/me", headers=alice.headers)).status_code == 204
+    await remove_account(client, alice)
 
     bob_me = await _me(client, bob)
     assert bob_me["lock"] is None
@@ -183,18 +193,11 @@ async def test_the_ex_keeps_their_history_without_the_name(client: httpx.AsyncCl
     alice, bob = await new_user("Alice"), await new_user("Bob")
     await _lock(client, alice, bob)
     await client.post("/lock/end", headers=bob.headers)  # Bob ended it
-    await client.delete("/me", headers=alice.headers)
+    await remove_account(client, alice)
 
     [entry] = await _history(client, bob)
     assert entry["partner"] is None
     assert entry["ended_by"] == "me"  # still Bob's own breakup
-
-
-async def test_remove_now_while_scheduled(client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn) -> None:
-    alice = await new_user()
-    await _schedule(client, alice)
-    assert (await client.delete("/me", headers=alice.headers)).status_code == 204
-    assert await db.scalar(select(func.count()).select_from(User)) == 0
 
 
 async def test_when_both_accounts_are_gone_the_lock_is_gone(
@@ -202,9 +205,9 @@ async def test_when_both_accounts_are_gone_the_lock_is_gone(
 ) -> None:
     alice, bob = await new_user("Alice"), await new_user("Bob")
     await _lock(client, alice, bob)
-    await client.delete("/me", headers=alice.headers)
+    await remove_account(client, alice)
     assert await db.scalar(select(func.count()).select_from(Relationship)) == 1  # Bob's history
-    await client.delete("/me", headers=bob.headers)
+    await remove_account(client, bob)
     assert await db.scalar(select(func.count()).select_from(Relationship)) == 0
 
 

@@ -191,7 +191,7 @@ Constraint: `CHECK ((deletion_requested_at IS NULL) = (delete_after IS NULL))`.
 
 ## Removing an account
 
-`DELETE /me`, or the background clean-up for every user with `delete_after <= now()`, in one transaction per account:
+The background clean-up, for every user with `delete_after <= now()`, in one transaction per account (since Version 4 there is no "Remove now"):
 1. Lock the user's row and, if locked, their partner's (sorted by `id`, same rule as everywhere). Re-check under the locks: skip if the deletion was cancelled or the account is already gone.
 2. If the user is locked, end the lock as a breakup by them (see "Ending a lock").
 3. Delete their `refresh_tokens`, every `invites` row they sent or answered, and the `breakup_requests` they sent.

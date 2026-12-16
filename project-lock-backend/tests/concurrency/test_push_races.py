@@ -3,8 +3,12 @@
 import asyncio
 
 import httpx
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.conftest import FakeExpo, NewUserFn, TestUser
+from app.db.models.push_token import PushToken
+
+from tests.conftest import FakeExpo, NewUserFn, TestUser, remove_account
 
 
 async def _phone(client: httpx.AsyncClient, user: TestUser) -> None:
@@ -58,13 +62,13 @@ async def test_both_end_the_lock_at_once(client: httpx.AsyncClient, expo: FakeEx
 
 
 async def test_registering_a_phone_while_the_account_is_removed(
-    client: httpx.AsyncClient, new_user: NewUserFn
+    client: httpx.AsyncClient, db: AsyncSession, new_user: NewUserFn
 ) -> None:
     """Never a crash: the phone is either registered then removed with the account, or ignored."""
     alice = await new_user("Alice")
-    responses = await asyncio.gather(
-        client.delete("/me", headers=alice.headers),
+    _, registered = await asyncio.gather(
+        remove_account(client, alice),
         client.put("/me/push-token", json={"token": "ExponentPushToken[Alice]"}, headers=alice.headers),
     )
-    assert responses[0].status_code == 204
-    assert responses[1].status_code in (204, 401)
+    assert registered.status_code in (204, 401)
+    assert await db.scalar(select(func.count()).select_from(PushToken)) == 0

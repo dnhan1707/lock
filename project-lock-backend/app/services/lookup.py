@@ -1,6 +1,7 @@
 """Looking someone up by their full phone number (versions/version3.md, "Looking someone up").
 
-Shows status and how long past locks lasted. Never partner names, who ended a lock, or dates of past locks.
+Shows status, how long past locks lasted, when the account was made, and whether it is being deleted
+("Leaving Lock", versions/version4.md part 2). Never partner names, who ended a lock, or dates of past locks.
 Each user can search `lookups_per_hour` times per hour, so nobody can try every number.
 """
 
@@ -63,6 +64,8 @@ async def lookup(db: AsyncSession, searcher: User, phone: str, region: str | Non
             status="locked" if current else "single",
             locked_since=current.locked_at if current else None,
             past_locks=past,
+            joined_at=user.created_at,
+            leaving=user.delete_after is not None,
             is_me=user.id == searcher_id,
         )
     )

@@ -2,7 +2,8 @@
 
 - Schedule: the account is removed after `account_deletion_days`. Until then the user can log in and cancel.
   A lock is ended right away (as a breakup by this user), and invites are blocked while it is pending.
-- Remove now: everything is removed immediately (free in v2; payment comes later).
+- There is no "Remove now" (removed in versions/version4.md part 2): deleting always waits, so it can't be a
+  quick way to wipe a history.
 - Removal deletes the user and everything about them. Their ex keeps their own history entry, which then
   shows "a deleted account" (partner = null). The phone number can sign up again as a new account.
 
@@ -139,17 +140,6 @@ async def _remove(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
     phone = await db.scalar(select(User.phone).where(User.id == user_id))
     await db.execute(delete(PhoneCode).where(PhoneCode.phone == phone))
     await db.execute(delete(User).where(User.id == user_id))
-
-
-async def remove_now(db: AsyncSession, user: User) -> None:
-    """ "Remove now". Will be a paid option later; in v2 it is accepted without payment."""
-    user_id = user.id
-    await _lock_self_and_partner(db, user_id)
-    if await _reload(db, user_id) is None:
-        await db.rollback()
-        return  # removed a moment ago (a double tap): nothing left to do
-    await _remove(db, user_id, datetime.now(UTC))
-    await db.commit()
 
 
 async def purge_due_accounts(db: AsyncSession) -> int:

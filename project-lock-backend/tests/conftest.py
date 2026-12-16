@@ -9,6 +9,8 @@ Override the database with TEST_DATABASE_URL if needed.
 
 import asyncio
 import os
+import uuid
+from datetime import UTC, datetime, timedelta
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -36,13 +38,15 @@ settings.verification_fixed_code = CODE
 import httpx  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
-from sqlalchemy import text  # noqa: E402
+from sqlalchemy import text, update  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.db.base import Base  # noqa: E402
+from app.db.models.user import User  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import push  # noqa: E402
+from app.services.accounts import purge_due_accounts  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PASSWORD = "correct horse battery"
@@ -185,6 +189,19 @@ class TestUser:
 
 
 NewUserFn = Callable[..., Awaitable[TestUser]]
+
+
+async def remove_account(client: httpx.AsyncClient, user: TestUser) -> None:
+    """Remove an account the only way there is since Version 4: ask for deletion, move the date into the
+    past, and run the day-30 clean-up. Uses its own session, so it can race other requests."""
+    resp = await client.post("/me/deletion", headers=user.headers)
+    assert resp.status_code == 200, resp.text
+    async with SessionLocal() as session:
+        await session.execute(
+            update(User).where(User.id == uuid.UUID(user.id)).values(delete_after=datetime.now(UTC) - timedelta(seconds=1))
+        )
+        await session.commit()
+        await purge_due_accounts(session)
 
 
 @pytest.fixture
