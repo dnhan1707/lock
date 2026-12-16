@@ -4,15 +4,21 @@ import { StyleSheet, View } from 'react-native';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export function Card({ children }: { children: ReactNode }) {
+/** A soft, rounded panel that floats a little above the background. */
+export function Card({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'pink' | 'yellow' }) {
   const theme = useTheme();
-  return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      {children}
-    </View>
-  );
+  const backgroundColor = { plain: theme.surface, pink: theme.tintSoft, yellow: theme.accentSoft }[tone];
+  return <View style={[styles.card, { backgroundColor, shadowColor: theme.shadow }]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: Radius.large, padding: Spacing.four, gap: Spacing.three },
+  card: {
+    borderRadius: Radius.large,
+    padding: Spacing.four,
+    gap: Spacing.three,
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
+  },
 });
