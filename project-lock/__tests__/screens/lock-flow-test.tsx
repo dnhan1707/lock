@@ -304,25 +304,16 @@ describe('invite link opened while logged out', () => {
 });
 
 describe('locked home', () => {
-  it('shows both names and how long, and the dev unlock returns to single', async () => {
-    let locked = true;
-    const server = fakeApi({
-      'GET /me': () => ({
-        status: 200,
-        body: me({ lock: locked ? lockWith(BOB, new Date(Date.now() - 12 * 86_400_000).toISOString()) : null }),
-      }),
+  it('shows both names and how long', async () => {
+    fakeApi({
+      'GET /me': { status: 200, body: me({ lock: lockWith(BOB, new Date(Date.now() - 12 * 86_400_000).toISOString()) }) },
       'GET /invites/current': { status: 200, body: { invite: null } },
-      'POST /dev/unlock': () => {
-        locked = false;
-        return { status: 204 };
-      },
+      'GET /lock/breakup-requests/current': { status: 200, body: { request: null } },
     });
 
     await openApp();
     expect(await screen.findByText('Alice & Bob')).toBeOnTheScreen();
     expect(screen.getByText('Locked for 12 days')).toBeOnTheScreen();
-    await press('Unlock (dev)');
-    expect(await screen.findByText("You're not locked to anyone yet.")).toBeOnTheScreen();
-    expect(server.calls('POST /dev/unlock')).toHaveLength(1);
+    // Ending a lock: __tests__/screens/breakup-flow-test.tsx
   });
 });
