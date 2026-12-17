@@ -91,6 +91,16 @@ docker compose run --rm api alembic downgrade -1  # undo the last migration
 
 Commit the migration files in `alembic/versions/` together with the model changes.
 
+## Demo accounts (trying the app by hand)
+
+```bash
+docker compose exec api python -m seeds.demo
+```
+
+Creates 10 accounts, phones (415) 555-0101 to 0110, all with password `lockdemo123`, one per case: a locked couple with photos, statuses, Our list and wishlists; a breakup the other person hasn't seen yet; a never-locked account; a couple with a pending "end together" request (photo sharing off); a pending account deletion; an open invite; an old breakup ended together. It prints which is which, with the invite and breakup links.
+
+Every run **starts over**: it removes those 10 accounts (with the real removal code) and builds them again. Run it again when statuses have faded (12 h) or links expired (24 h). Development only.
+
 ## Seeding data
 
 Seeders insert sample or required reference data so everyone's local database matches.
