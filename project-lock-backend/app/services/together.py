@@ -279,7 +279,7 @@ async def delete_wish(db: AsyncSession, user: User, wish_id: uuid.UUID) -> None:
     key = wish.photo_key
     await db.delete(wish)
     await db.commit()
-    photos.forget_file(key)
+    await photos.forget(key)
 
 
 async def set_wish_photo(db: AsyncSession, user: User, wish_id: uuid.UUID, data: bytes) -> WishInfo:
@@ -302,9 +302,9 @@ async def set_wish_photo(db: AsyncSession, user: User, wish_id: uuid.UUID, data:
     try:
         await db.commit()
     except BaseException:
-        photos.forget_file(key)
+        photos.forget_file(key)  # not awaited: this may be a cancellation, and the file must still go
         raise
-    photos.forget_file(old)
+    await photos.forget(old)
     await db.refresh(wish)
     return _wish_info(wish)
 
@@ -313,7 +313,7 @@ async def remove_wish_photo(db: AsyncSession, user: User, wish_id: uuid.UUID) ->
     wish = await _my_locked_wish(db, user.id, wish_id)
     old, wish.photo_key = wish.photo_key, None
     await db.commit()
-    photos.forget_file(old)
+    await photos.forget(old)
     await db.refresh(wish)
     return _wish_info(wish)
 

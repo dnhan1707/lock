@@ -37,6 +37,10 @@ services:
       # Push notifications (Version 4). See .env.example.
       PUSH_ENABLED: ${PUSH_ENABLED:-true}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      # Photo storage: local (the photos volume) or s3. The AWS keys are read from .env by the app itself.
+      PHOTO_STORE: ${PHOTO_STORE:-local}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-}
     # Mount the source so migrations and seeders always match the working tree, not the built image.
     volumes:
       - .:/app

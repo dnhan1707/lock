@@ -1,5 +1,6 @@
 """Profile photos (versions/version4.md part 3)."""
 
+import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Request, Response, status
@@ -69,7 +70,7 @@ async def set_photo_sharing(body: PhotoSharingRequest, user: VerifiedUser, db: D
 async def get_photo(key: PhotoKey, expires: Annotated[int, Query()], sig: Annotated[str, Query(max_length=64)]) -> Response:
     """A photo, through a link from GET /me or GET /users/lookup. No login needed (an image view can't send
     one), but the link is signed and stops working after a few minutes."""
-    data = photo_service.read_photo(key, expires, sig)
+    data = await asyncio.to_thread(photo_service.read_photo, key, expires, sig)  # the store may be S3
     return Response(
         content=data,
         media_type="image/jpeg",

@@ -461,3 +461,38 @@ async def test_old_upload_records_are_forgotten(client: httpx.AsyncClient, db: A
     await db.commit()
     await photos.forget_old_uploads(db)
     assert await db.scalar(select(func.count()).select_from(PhotoUpload)) == 1
+
+
+# --- Stored in S3 (PHOTO_STORE=s3) ----------------------------------------------------------------
+
+
+async def test_photos_work_end_to_end_with_s3(
+    client: httpx.AsyncClient, new_user: NewUserFn, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import boto3
+    from moto import mock_aws
+
+    from app.services.photo_store import S3PhotoStore
+
+    with mock_aws():
+        s3 = boto3.client("s3", region_name="us-east-1", aws_access_key_id="testing", aws_secret_access_key="testing")
+        s3.create_bucket(Bucket="lock-test")
+        store = S3PhotoStore("lock-test", "us-east-1", "photos/", access_key_id="testing", secret_access_key="testing")
+        monkeypatch.setattr(photos, "store", store)
+
+        alice = await new_user("Alice")
+        headers = {**alice.headers, "Content-Type": "image/jpeg"}
+        first = (await client.put("/me/photo", content=picture(), headers=headers)).json()["photo_url"]
+        assert [o["Key"] for o in s3.list_objects_v2(Bucket="lock-test")["Contents"]] == [f"photos/{_key(first)}"]
+
+        resp = await client.get(first)
+        assert resp.status_code == 200
+        assert Image.open(io.BytesIO(resp.content)).format == "JPEG"
+
+        # A new photo replaces the old object; removing it leaves the bucket empty.
+        second = (await client.put("/me/photo", content=picture(300, 300), headers=headers)).json()["photo_url"]
+        assert [o["Key"] for o in s3.list_objects_v2(Bucket="lock-test")["Contents"]] == [f"photos/{_key(second)}"]
+        assert (await client.delete("/me/photo", headers=alice.headers)).status_code == 204
+        assert s3.list_objects_v2(Bucket="lock-test").get("KeyCount") == 0
+        assert (await client.get(second)).status_code == 404
+

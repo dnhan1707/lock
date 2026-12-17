@@ -59,7 +59,34 @@ Sending happens in the background after each change is saved; a failure is logge
 
 ## Profile photos
 
-Photos are saved in `/data/photos` inside the `api` container, on a Docker volume named `photos`, so they survive restarts. `docker compose down -v` deletes them together with the database. The app gets photos through signed links that expire after about 10 minutes (`GET /photos/...`). Tests keep photos in memory (`photo_store` fixture). Before going online the folder is replaced by a storage service (planned: Cloudflare R2); see `app/services/photo_store.py`.
+Photos are saved in `/data/photos` inside the `api` container, on a Docker volume named `photos`, so they survive restarts. `docker compose down -v` deletes them together with the database. The app gets photos through signed links that expire after about 10 minutes (`GET /photos/...`). Tests keep photos in memory (`photo_store` fixture); see `app/services/photo_store.py`.
+
+**Photos in Amazon S3.** Set these in `.env`, then `docker compose up -d --build`:
+
+```
+PHOTO_STORE=s3
+S3_BUCKET=your-bucket
+S3_REGION=us-east-1
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+```
+
+- Keep the bucket **private** ("Block all public access" on). The app never talks to S3: the server reads the photo and serves it through the same signed links.
+- Files are named `photos/<key>.jpg` (`S3_PREFIX`).
+- The key's IAM user needs only this policy (replace `BUCKET`). `s3:ListBucket` lets S3 answer "not found" instead of "access denied" for a missing photo:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::BUCKET/photos/*" },
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::BUCKET" }
+  ]
+}
+```
+
+- Switching stores doesn't copy photos: ones saved before the switch show as initials until they are uploaded again (or run `python -m seeds.demo`).
+- Tests use a pretend S3 (moto) and never touch the real bucket.
 
 ## Database migrations (Alembic)
 

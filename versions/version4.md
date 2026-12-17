@@ -266,7 +266,7 @@ Goal: while you're locked, your profile shows your partner's face. Someone who l
 - **A new phone number still means a fresh start.** Deleting and waiting 30 days, or getting a second number, gives a clean history. The join date makes it visible, but doesn't stop it. See the roadmap.
 - **No automatic photo check.** Until the nudity filter is added, only reports catch bad photos.
 - **No way to block someone yet.** App stores require it for apps where users upload photos; it comes before store release.
-- **Photos live on one server.** Fine on your computer; they move to a storage service before going online.
+- **Photos live on one server.** Fine on your computer; they move to a storage service before going online. *(Done 2026-12-16: `PHOTO_STORE=s3` keeps them in a private Amazon S3 bucket.)*
 - **A link already given out keeps working for a few minutes.** Turning sharing off or changing your photo takes effect at once for anyone who opens or refreshes a profile, but someone who already loaded your photo can keep it on screen until the link expires (about 10–15 minutes).
 
 ## Roadmap

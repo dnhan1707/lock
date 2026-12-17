@@ -299,7 +299,7 @@ Unique `(reporter_id, photo_key)`: reporting the same photo twice counts once (`
 
 ### The files
 
-Not in the database. `app/services/photo_store.py` saves them in `PHOTO_DIR` (`/data/photos`, a Docker volume named `photos`), writing to a temporary file and renaming it so nobody reads half a photo. A storage service (Cloudflare R2) replaces this before going online. Tests keep them in memory.
+Not in the database. `app/services/photo_store.py` saves them where `PHOTO_STORE` says. `local` (the default): `PHOTO_DIR` (`/data/photos`, a Docker volume named `photos`), writing to a temporary file and renaming it so nobody reads half a photo. `s3`: the private bucket `S3_BUCKET`, as objects named `S3_PREFIX` + key (`photos/<key>.jpg`). Either way the row only holds the key, and the app reads photos through the server's signed links. Tests keep them in memory.
 
 # Version 5
 

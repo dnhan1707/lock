@@ -12,3 +12,5 @@ phonenumbers==9.0.44
 # Profile photos (Version 4): check, shrink and clean uploads. pillow-heif reads iPhone (HEIC) photos.
 pillow==13.0.0
 pillow-heif==1.9.0
+# Photo storage in Amazon S3 (PHOTO_STORE=s3).
+boto3==1.45.2

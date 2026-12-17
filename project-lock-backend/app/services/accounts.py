@@ -167,7 +167,7 @@ async def purge_due_accounts(db: AsyncSession) -> int:
         files = await _remove(db, user_id, now)
         await db.commit()
         for key in files:
-            photos.forget_file(key)
+            await photos.forget(key)
         removed += 1
     if removed:
         log.info("Removed %d account(s) whose deletion date had passed", removed)

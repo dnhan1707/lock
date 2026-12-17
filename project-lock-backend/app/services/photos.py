@@ -31,14 +31,14 @@ from app.core.errors import AppError
 from app.db.models.photo import PhotoReport, PhotoUpload
 from app.db.models.user import User
 from app.services.locks import lock_users
-from app.services.photo_store import LocalPhotoStore, PhotoStore
+from app.services.photo_store import PhotoStore, make_store
 
 log = logging.getLogger(__name__)
 
 pillow_heif.register_heif_opener()  # iPhone photos (HEIC)
 
 # Replaceable: tests swap in a MemoryPhotoStore.
-store: PhotoStore = LocalPhotoStore(settings.photo_dir)
+store: PhotoStore = make_store(settings)
 
 FORMATS = ("JPEG", "PNG", "HEIF")
 MAX_PIXELS = 50_000_000  # refuse "decompression bombs": tiny files that unpack into huge images
@@ -130,6 +130,11 @@ def read_photo(key: str, expires: int, sig: str) -> bytes:
 # --- Changing your photo --------------------------------------------------------------------------
 
 
+async def forget(key: str | None) -> None:
+    """forget_file, off the event loop (the store may be a network call)."""
+    await asyncio.to_thread(forget_file, key)
+
+
 def forget_file(key: str | None) -> None:
     """Delete a photo file that is no longer used. Never raises: a leftover file is harmless."""
     if key is None:
@@ -168,9 +173,9 @@ async def upload(db: AsyncSession, user: User, data: bytes) -> str:
     try:
         await db.commit()
     except BaseException:
-        forget_file(key)
+        forget_file(key)  # not awaited: this may be a cancellation, and the file must still go
         raise
-    forget_file(old)
+    await forget(old)
     return link(key)
 
 
@@ -183,7 +188,7 @@ async def remove(db: AsyncSession, user: User) -> None:
         return
     old, fresh.photo_key = fresh.photo_key, None
     await db.commit()
-    forget_file(old)
+    await forget(old)
 
 
 async def set_sharing(db: AsyncSession, user: User, share: bool) -> None:
