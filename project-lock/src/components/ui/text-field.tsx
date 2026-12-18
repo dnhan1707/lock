@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { Fonts, Spacing, Wobbly } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
@@ -10,11 +10,11 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   hint?: string;
 };
 
-/** A soft, filled input. The outline lights up pink while typing, red when something is wrong. */
+/** A box drawn in pencil on a fresh sheet. The outline turns pink while typing, red when something is wrong. */
 export function TextField({ label, error, hint, onFocus, onBlur, ...inputProps }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? theme.danger : focused ? theme.tint : 'transparent';
+  const borderColor = error ? theme.danger : focused ? theme.tint : theme.border;
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
@@ -22,7 +22,7 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...inputProps }
         accessibilityLabel={label}
         placeholderTextColor={`${theme.textSecondary}99`}
         selectionColor={theme.tint}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor }]}
+        style={[styles.input, Wobbly.b, { color: theme.text, backgroundColor: theme.surface, borderColor }]}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -50,7 +50,6 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 56,
     borderWidth: 2,
-    borderRadius: Radius.medium,
     paddingHorizontal: Spacing.three,
     fontFamily: Fonts.bold,
     fontSize: 17,

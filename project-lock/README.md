@@ -93,7 +93,7 @@ src/
 ├── links/                # invite/breakup link parsing; the link remembered across sign-in
 ├── notifications/        # push token, permission, the "Turn on notifications?" card logic (v4)
 ├── lib/                  # small helpers (API errors to form errors, time labels, lock wording)
-└── constants/theme.ts    # colors, spacing
+└── constants/theme.ts    # the Sketchbook look: colors, fonts, spacing, wobbly corners
 __tests__/
 ├── support/              # fake backend (fake-api.ts), fake phone notifications, in-memory token storage, setup
 ├── api/                  # API client tests
@@ -110,5 +110,8 @@ __tests__/
 - **Share link** only exists on the device that created the invite (the server stores a hash of the token). After an app restart the waiting screen offers "Get a new link" instead.
 - **Phone codes (no real SMS yet).** Signup, "Forgot password?" and verifying an older account ask for a code. Nothing is texted: the code is the backend's `VERIFICATION_FIXED_CODE` (in the backend `.env`). Accounts made before v3 see only "Verify your phone number" on home until they enter it, because the server refuses everything else until then.
 - **Look someone up** (`(app)/lookup.tsx`): by full phone number; shows status and how long past locks lasted (`components/public-profile.tsx`, wording in `lib/duration.ts`). The number is URL-encoded, because a raw `+` in a URL means a space. "See what others see" on the profile opens it with your own number.
-- **The look** lives in `src/constants/theme.ts`: colors (light and dark), the Nunito font, spacing and corner radii. Screens use `AppText`/`Title` for text and the `ui/` components, so a change there reaches every screen. The font is loaded in `src/app/_layout.tsx` before the splash screen hides.
+- **The look: Sketchbook** (`src/constants/theme.ts`). Cream ruled paper (drawn by `Screen`), pencil-ink outlines with uneven hand-drawn corners (`Wobbly`), a flat offset paper shadow, highlighter yellow for the main button, sticky notes with washi tape (`Card` tones, `ui/tape.tsx`). Dark mode is chalk on a dark page.
+  - **Two fonts, one rule:** Caveat (handwriting) only for headings, names, short notes and stickers (`AppText` variants `display`, `title`, `heading`, `hand`); Nunito for everything people read. Long handwritten text is hard to read and breaks with large text sizes.
+  - Screens use `AppText`/`Title` and the `ui/` components, so a change there reaches every screen. Both fonts are loaded in `src/app/_layout.tsx` before the splash screen hides.
+  - Decorations (tape, ruled lines) are hidden from screen readers. Phones can't draw truly wobbly lines without SVG, so the hand-drawn feel comes from uneven corners, small tilts and tape.
 - **Web** is for development convenience. Tokens are in `localStorage` there; on phones they are in the encrypted keychain.

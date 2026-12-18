@@ -9,7 +9,7 @@ import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { Sticker } from '@/components/ui/sticker';
 import { AppText, Title } from '@/components/ui/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useMe } from '@/hooks/use-me';
 import { useMyWishes, usePartnerWishes } from '@/hooks/use-together';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,16 +37,18 @@ function Tabs({ tab, onChange, partner }: { tab: 'partner' | 'mine'; onChange: (
     { key: 'mine' as const, label: 'Mine' },
   ];
   return (
-    <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: theme.backgroundElement }]}>
+    <View accessibilityRole="tablist" style={styles.tabs}>
       {tabs.map(({ key, label }) => (
         <Pressable
           key={key}
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === key }}
           onPress={() => onChange(key)}
-          style={[styles.tab, tab === key && { backgroundColor: theme.surface, shadowColor: theme.shadow }, tab === key && styles.tabOn]}
+          style={styles.tab}
         >
-          <AppText variant="bodyStrong" color={tab === key ? 'text' : 'textSecondary'} center>
+          {/* The open tab is marked with a stroke of pink highlighter. */}
+          {tab === key ? <View testID="tab-highlight" style={[styles.highlight, { backgroundColor: theme.tintSoft }]} /> : null}
+          <AppText variant="heading" color={tab === key ? 'text' : 'textSecondary'}>
             {label}
           </AppText>
         </Pressable>
@@ -107,8 +109,8 @@ function Empty({ emoji, text }: { emoji: string; text: string }) {
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.three },
-  tabs: { flexDirection: 'row', borderRadius: Radius.pill, padding: Spacing.one },
-  tab: { flex: 1, borderRadius: Radius.pill, paddingVertical: Spacing.two },
-  tabOn: { shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  tabs: { flexDirection: 'row', gap: Spacing.four, paddingHorizontal: Spacing.one },
+  tab: { paddingVertical: Spacing.one, paddingHorizontal: Spacing.half, minHeight: 44, justifyContent: 'center' },
+  highlight: { position: 'absolute', left: -4, right: -4, bottom: 8, height: 14, borderRadius: 3, transform: [{ rotate: '-1deg' }] },
   empty: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
 });

@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { PaperShadow, Wobbly } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A big emoji on a soft round blob: the friendly picture at the top of a screen. Decorative only. */
+/** A big emoji on a little sticky note, pencil-outlined: the friendly picture at the top of a screen. Decorative only. */
 export function Sticker({ emoji, size = 120, tone = 'pink' }: { emoji: string; size?: number; tone?: 'pink' | 'yellow' }) {
   const theme = useTheme();
   return (
@@ -14,9 +15,10 @@ export function Sticker({ emoji, size = 120, tone = 'pink' }: { emoji: string; s
         {
           width: size,
           height: size,
-          borderRadius: size * 0.42,
           backgroundColor: tone === 'pink' ? theme.tintSoft : theme.accentSoft,
-          transform: [{ rotate: '-6deg' }],
+          borderColor: theme.border,
+          shadowColor: theme.shadow,
+          transform: [{ rotate: '-5deg' }],
         },
       ]}
     >
@@ -26,5 +28,5 @@ export function Sticker({ emoji, size = 120, tone = 'pink' }: { emoji: string; s
 }
 
 const styles = StyleSheet.create({
-  blob: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+  blob: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderWidth: 2, ...Wobbly.a, ...PaperShadow },
 });

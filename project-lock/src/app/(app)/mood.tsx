@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { AppText, Title } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { PaperShadow, Spacing, Wobbly } from '@/constants/theme';
 import { useMe } from '@/hooks/use-me';
 import { useClearMood, useSetMood } from '@/hooks/use-together';
 import { useTheme } from '@/hooks/use-theme';
@@ -91,10 +91,11 @@ function Group({
               style={({ pressed }) => [
                 styles.tile,
                 {
-                  backgroundColor: selected ? theme.tintSoft : theme.surface,
-                  borderColor: selected ? theme.tint : 'transparent',
+                  // The current one is a yellow sticky note, stuck on crooked.
+                  backgroundColor: selected ? theme.accentSoft : theme.surface,
+                  borderColor: theme.border,
                   shadowColor: theme.shadow,
-                  transform: [{ scale: pressed ? 0.94 : 1 }],
+                  transform: [{ rotate: selected ? '-3deg' : '0deg' }, { scale: pressed ? 0.94 : 1 }],
                 },
               ]}
             >
@@ -117,16 +118,13 @@ const styles = StyleSheet.create({
   tile: {
     width: '31%',
     aspectRatio: 1,
-    borderRadius: Radius.medium,
+    ...Wobbly.b,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,
     padding: Spacing.one,
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 1,
+    ...PaperShadow,
   },
   emoji: { fontSize: 32 },
 });

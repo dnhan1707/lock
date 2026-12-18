@@ -47,9 +47,7 @@ export function LockedHome({ me, lock }: { me: MeResponse; lock: LockInfo }) {
         <AppText accessibilityRole="header" variant="title" center>
           {me.first_name} & {lock.partner.first_name}
         </AppText>
-        <AppText variant="display" color="tint" center>
-          {lockedForLabel(lock.locked_at, now)}
-        </AppText>
+        <LockedFor label={lockedForLabel(lock.locked_at, now)} />
         <View style={[styles.sincePill, { backgroundColor: theme.surface }]}>
           <AppText variant="label" color="textSecondary">
             Since {formatDate(lock.locked_at)}
@@ -157,7 +155,30 @@ function WaitingForPartner({ partnerName, request }: { partnerName: string; requ
   );
 }
 
+/** "locked for" in small handwriting, then "47 days" big. Read out as one: "Locked for 47 days". */
+export function LockedFor({ label }: { label: string }) {
+  const prefix = 'Locked for ';
+  if (!label.startsWith(prefix)) {
+    return (
+      <AppText variant="display" color="tint" center>
+        {label}
+      </AppText>
+    );
+  }
+  return (
+    <View accessible accessibilityLabel={label} style={styles.lockedFor}>
+      <AppText variant="hand" color="textSecondary" center>
+        locked for
+      </AppText>
+      <AppText variant="display" color="tint" center>
+        {label.slice(prefix.length)}
+      </AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  lockedFor: { alignItems: 'center' },
   container: { gap: Spacing.five },
   couple: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   heart: {

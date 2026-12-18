@@ -1,16 +1,16 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { Fonts, PaperShadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A soft bubble with a message: a problem (error) or something to know (info). */
+/** A note stuck on the page: a problem (error, pink-red) or something to know (info, yellow). */
 export function Notice({ message, tone = 'error' }: { message: string; tone?: 'error' | 'info' }) {
   const theme = useTheme();
   const error = tone === 'error';
   return (
     <View
       accessibilityRole={error ? 'alert' : undefined}
-      style={[styles.box, { backgroundColor: error ? theme.dangerSoft : theme.accentSoft }]}
+      style={[styles.box, { backgroundColor: error ? theme.dangerSoft : theme.accentSoft, shadowColor: theme.shadow }]}
     >
       <Text style={styles.icon} accessibilityElementsHidden importantForAccessibility="no">
         {error ? '😬' : '💌'}
@@ -25,7 +25,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing.two,
-    borderRadius: Radius.medium,
+    borderRadius: 3,
+    transform: [{ rotate: '-0.5deg' }],
+    ...PaperShadow,
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
   },

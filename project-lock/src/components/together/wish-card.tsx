@@ -1,4 +1,4 @@
-/** One wish (versions/version5.md, part 2), as its owner or their partner sees it. */
+/** One wish (versions/version5.md, part 2), as its owner or their partner sees it: a polaroid taped to the page. */
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -6,7 +6,8 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { PartnerWishInfo, WishInfo } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { AppText } from '@/components/ui/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Tape } from '@/components/ui/tape';
+import { PaperShadow, Radius, Spacing } from '@/constants/theme';
 import { useClaimWish, useUpdateWish } from '@/hooks/use-together';
 import { useTheme } from '@/hooks/use-theme';
 import { photoSource } from '@/photos/source';
@@ -18,14 +19,21 @@ export function WishCard(props: Props) {
   const theme = useTheme();
   const received = wish.received_at !== null;
   const claimed = !props.mine && props.wish.claimed_by_me;
+  const tilt = tiltFor(wish.id);
 
   return (
     <View
       style={[
         styles.card,
-        { backgroundColor: claimed ? theme.tintSoft : theme.surface, shadowColor: theme.shadow, opacity: received ? 0.7 : 1 },
+        {
+          backgroundColor: claimed ? theme.tintSoft : theme.surface,
+          shadowColor: theme.shadow,
+          opacity: received ? 0.7 : 1,
+          transform: [{ rotate: `${tilt}deg` }],
+        },
       ]}
     >
+      <Tape color={wish.id.charCodeAt(0)} tilt={-tilt * 2} />
       <View style={styles.top}>
         {wish.photo_url ? (
           <Image
@@ -41,7 +49,7 @@ export function WishCard(props: Props) {
           </View>
         )}
         <View style={styles.text}>
-          <AppText variant="bodyStrong">
+          <AppText variant="heading">
             {wish.starred ? '⭐ ' : ''}
             {wish.title}
           </AppText>
@@ -92,7 +100,7 @@ function ClaimButton({ wish }: { wish: PartnerWishInfo }) {
   const claim = useClaimWish();
   return wish.claimed_by_me ? (
     <View style={styles.claimed}>
-      <AppText variant="bodyStrong" color="tint" style={styles.flex}>
+      <AppText variant="hand" color="tint" style={styles.flex}>
         💝 You&apos;re getting this
       </AppText>
       <Button title="Undo" variant="ghost" loading={claim.isPending} onPress={() => claim.mutate({ id: wish.id, claim: false })} />
@@ -102,18 +110,18 @@ function ClaimButton({ wish }: { wish: PartnerWishInfo }) {
   );
 }
 
+/** Each polaroid is stuck on a little crooked, always the same way for the same wish. */
+const TILTS = [-1.6, 1.2, -0.8, 1.8, -1.2, 0.8] as const;
+
+function tiltFor(id: string): number {
+  const n = id.charCodeAt(0) + id.charCodeAt(id.length - 1);
+  return TILTS[n % TILTS.length];
+}
+
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radius.large,
-    padding: Spacing.three,
-    gap: Spacing.two,
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
+  card: { borderRadius: 3, padding: Spacing.three, paddingTop: Spacing.four, gap: Spacing.two, ...PaperShadow },
   top: { flexDirection: 'row', gap: Spacing.three },
-  photo: { width: 84, height: 84, borderRadius: Radius.medium },
+  photo: { width: 96, height: 96, borderRadius: 2 },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
   placeholderEmoji: { fontSize: 36 },
   text: { flex: 1, gap: Spacing.one },

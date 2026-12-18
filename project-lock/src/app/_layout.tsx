@@ -5,6 +5,7 @@ import {
   Nunito_900Black,
   useFonts,
 } from '@expo-google-fonts/nunito';
+import { Caveat_500Medium, Caveat_700Bold } from '@expo-google-fonts/caveat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -36,7 +37,7 @@ function navigationTheme(scheme: 'light' | 'dark'): Theme {
   const c = Colors[scheme];
   return {
     ...base,
-    colors: { ...base.colors, primary: c.tint, background: c.background, card: c.background, text: c.text, border: c.border },
+    colors: { ...base.colors, primary: c.tint, background: c.background, card: c.background, text: c.text, border: c.rule },
     fonts: {
       regular: { fontFamily: Fonts.regular, fontWeight: '600' },
       medium: { fontFamily: Fonts.bold, fontWeight: '700' },
@@ -49,7 +50,14 @@ function navigationTheme(scheme: 'light' | 'dark'): Theme {
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [queryClient] = useState(makeQueryClient);
-  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  const [fontsLoaded, fontError] = useFonts({
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
+    Caveat_500Medium,
+    Caveat_700Bold,
+  });
   // Keep the splash screen until the font is ready (or failed: then the system font is used).
   if (!fontsLoaded && !fontError) return null;
   return (

@@ -313,7 +313,8 @@ describe('locked home', () => {
 
     await openApp();
     expect(await screen.findByText('Alice & Bob')).toBeOnTheScreen();
-    expect(screen.getByText('Locked for 12 days')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Locked for 12 days')).toBeOnTheScreen();
+    expect(screen.getByText('12 days')).toBeOnTheScreen();
     // Ending a lock: __tests__/screens/breakup-flow-test.tsx
   });
 });

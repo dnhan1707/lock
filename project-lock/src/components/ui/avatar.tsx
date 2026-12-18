@@ -17,11 +17,11 @@ type AvatarProps = {
   badge?: string;
 };
 
-/** A round bubble with someone's photo, or their initial in a pastel picked from their name. */
+/** A hand-drawn frame with someone's photo, or their initial in a pastel picked from their name. */
 export function Avatar({ name, size = 72, photoUrl, photoLabel, badge }: AvatarProps) {
   const theme = useTheme();
   const color = AvatarColors[hash(name) % AvatarColors.length];
-  const round = { width: size, height: size, borderRadius: size / 2, borderColor: theme.surface };
+  const round = { width: size, height: size, ...blob(size), borderColor: theme.border };
   return (
     <View>
       {photoUrl ? (
@@ -56,7 +56,7 @@ export function HeartAvatar({ size = 72 }: { size?: number }) {
       accessibilityLabel="Locked"
       style={[
         styles.bubble,
-        { width: size, height: size, borderRadius: size / 2, borderColor: theme.surface, backgroundColor: theme.tintSoft },
+        { width: size, height: size, ...blob(size), borderColor: theme.border, backgroundColor: theme.tintSoft },
       ]}
     >
       <Text style={{ fontSize: size * 0.45 }}>❤️</Text>
@@ -74,12 +74,22 @@ function Badge({ emoji, size }: { emoji: string; size: number }) {
       importantForAccessibility="no"
       style={[
         styles.badge,
-        { width: badge, height: badge, borderRadius: badge / 2, backgroundColor: theme.surface, borderColor: theme.surface },
+        { width: badge, height: badge, ...blob(badge), backgroundColor: theme.surface, borderColor: theme.border },
       ]}
     >
       <Text style={{ fontSize: badge * 0.55 }}>{emoji}</Text>
     </View>
   );
+}
+
+/** Almost round, but not quite: a circle drawn by hand. */
+function blob(size: number) {
+  return {
+    borderTopLeftRadius: size * 0.5,
+    borderTopRightRadius: size * 0.42,
+    borderBottomRightRadius: size * 0.5,
+    borderBottomLeftRadius: size * 0.45,
+  };
 }
 
 function hash(text: string): number {
@@ -89,7 +99,7 @@ function hash(text: string): number {
 }
 
 const styles = StyleSheet.create({
-  bubble: { alignItems: 'center', justifyContent: 'center', borderWidth: 3, overflow: 'hidden' },
-  initial: { fontFamily: Fonts.black, color: '#2B1B1E' },
+  bubble: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, overflow: 'hidden' },
+  initial: { fontFamily: Fonts.handBold, color: '#3B3A4A' },
   badge: { position: 'absolute', right: -2, bottom: -2, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
 });

@@ -5,9 +5,13 @@ import { useTheme } from '@/hooks/use-theme';
 
 const VARIANTS = StyleSheet.create({
   /** The big number or word a screen is about ("12 days", "Lock"). */
-  display: { fontFamily: Fonts.black, fontSize: 44, lineHeight: 50 },
-  title: { fontFamily: Fonts.black, fontSize: 30, lineHeight: 36 },
-  heading: { fontFamily: Fonts.heavy, fontSize: 20, lineHeight: 26 },
+  // Handwriting: headings, names and short notes only. Caveat is small for its size, so it runs big.
+  display: { fontFamily: Fonts.handBold, fontSize: 52, lineHeight: 56 },
+  title: { fontFamily: Fonts.handBold, fontSize: 40, lineHeight: 44 },
+  heading: { fontFamily: Fonts.handBold, fontSize: 28, lineHeight: 32 },
+  /** A handwritten note ("finally beat level 7"). */
+  hand: { fontFamily: Fonts.hand, fontSize: 22, lineHeight: 26 },
+  // Nunito: everything people read.
   body: { fontFamily: Fonts.regular, fontSize: 17, lineHeight: 24 },
   bodyStrong: { fontFamily: Fonts.heavy, fontSize: 17, lineHeight: 24 },
   small: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },

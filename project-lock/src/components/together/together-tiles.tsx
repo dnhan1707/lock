@@ -3,7 +3,8 @@ import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppText } from '@/components/ui/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Tape } from '@/components/ui/tape';
+import { PaperShadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function TogetherTiles({ partnerName }: { partnerName: string }) {
@@ -25,15 +26,17 @@ function Tile({ emoji, title, subtitle, href, tone }: { emoji: string; title: st
       style={({ pressed }) => [
         styles.tile,
         {
-          backgroundColor: tone === 'pink' ? theme.tintSoft : theme.accentSoft,
+          backgroundColor: tone === 'pink' ? theme.tintSoft : theme.mint,
           shadowColor: theme.shadow,
-          transform: [{ scale: pressed ? 0.97 : 1 }],
+          // Two sticky notes, stuck on a little crooked.
+          transform: [{ rotate: tone === 'pink' ? '-2deg' : '1.6deg' }, { scale: pressed ? 0.97 : 1 }],
         },
       ]}
     >
+      <Tape color={tone === 'pink' ? 1 : 2} tilt={tone === 'pink' ? -5 : 4} />
       <Text style={styles.emoji}>{emoji}</Text>
       <AppText variant="heading">{title}</AppText>
-      <AppText variant="small" color="textSecondary">
+      <AppText variant="small" color="textSecondary" center>
         {subtitle}
       </AppText>
     </Pressable>
@@ -44,13 +47,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.three },
   tile: {
     flex: 1,
-    borderRadius: Radius.large,
+    borderRadius: 3,
     padding: Spacing.three,
+    paddingTop: Spacing.four,
     gap: Spacing.one,
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 2,
+    alignItems: 'center',
+    ...PaperShadow,
   },
   emoji: { fontSize: 34, marginBottom: Spacing.one },
 });

@@ -10,7 +10,7 @@ import { Screen } from '@/components/ui/screen';
 import { Sticker } from '@/components/ui/sticker';
 import { AppText, Title } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useMe } from '@/hooks/use-me';
 import { useAddPlan, useDeletePlan, usePlans, useUpdatePlan } from '@/hooks/use-together';
 import { useTheme } from '@/hooks/use-theme';
@@ -102,7 +102,11 @@ function AddPlan() {
               accessibilityLabel={k.label}
               accessibilityState={{ selected }}
               onPress={() => setKind(k.key)}
-              style={[styles.kind, { backgroundColor: selected ? theme.tintSoft : theme.backgroundElement, borderColor: selected ? theme.tint : 'transparent' }]}
+              style={[
+                styles.kind,
+                { backgroundColor: selected ? theme.accentSoft : theme.surface, borderColor: theme.border },
+                selected && styles.kindOn,
+              ]}
             >
               <Text style={styles.kindEmoji}>{k.emoji}</Text>
             </Pressable>
@@ -141,18 +145,18 @@ function PlanRow({ plan, partner }: { plan: PlanInfo; partner: string }) {
   }
 
   return (
-    <View style={[styles.row, { backgroundColor: theme.surface, shadowColor: theme.shadow, opacity: isDone ? 0.75 : 1 }]}>
+    <View style={[styles.row, { opacity: isDone ? 0.75 : 1 }]}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityLabel={isDone ? `Bring back ${plan.title}` : `Tick off ${plan.title}`}
         accessibilityState={{ checked: isDone }}
         onPress={() => update.mutate({ id: plan.id, body: { done: !isDone } })}
-        style={[styles.check, { borderColor: theme.tint, backgroundColor: isDone ? theme.tint : 'transparent' }]}
+        style={[styles.check, { borderColor: theme.border, backgroundColor: isDone ? theme.mint : theme.surface }]}
       >
-        {isDone ? <Text style={[styles.checkMark, { color: theme.onTint }]}>✓</Text> : null}
+        {isDone ? <Text style={[styles.checkMark, { color: theme.text }]}>✓</Text> : null}
       </Pressable>
       <Pressable accessibilityLabel={`Edit ${plan.title}`} onPress={() => setEditing(true)} style={styles.rowText}>
-        <AppText variant="bodyStrong" style={isDone ? styles.struck : undefined}>
+        <AppText variant="hand" style={[styles.planTitle, isDone && styles.struck]}>
           {kindEmoji(plan.kind)} {plan.title}
         </AppText>
         <AppText variant="small" color="textSecondary">
@@ -172,21 +176,34 @@ const styles = StyleSheet.create({
   container: { gap: Spacing.three },
   empty: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  kind: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  kind: {
+    width: 44,
+    height: 44,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 19,
+    borderBottomRightRadius: 22,
+    borderBottomLeftRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+  },
+  kindOn: { transform: [{ rotate: '-6deg' }] },
   kindEmoji: { fontSize: 20 },
   doneHeader: { marginTop: Spacing.two },
-  row: {
-    flexDirection: 'row',
+  // A line in a notebook: no box, just a hand-drawn checkbox and the words.
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 52, paddingVertical: Spacing.one },
+  check: {
+    width: 32,
+    height: 32,
+    borderWidth: 2.5,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 10,
+    borderBottomRightRadius: 5,
+    borderBottomLeftRadius: 9,
     alignItems: 'center',
-    gap: Spacing.three,
-    borderRadius: Radius.medium,
-    padding: Spacing.three,
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 1,
+    justifyContent: 'center',
   },
-  check: { width: 30, height: 30, borderRadius: 15, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  planTitle: { fontFamily: Fonts.handBold, fontSize: 25, lineHeight: 28 },
   checkMark: { fontSize: 17, fontWeight: '900' },
   rowText: { flex: 1, gap: Spacing.half },
   struck: { textDecorationLine: 'line-through' },
