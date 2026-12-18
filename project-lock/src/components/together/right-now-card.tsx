@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { LockInfo } from '@/api/types';
 import { Card } from '@/components/ui/card';
+import { Pencil, PencilLine } from '@/components/ui/pencil';
 import { AppText } from '@/components/ui/text';
-import { Spacing, Wobbly } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useClearMood } from '@/hooks/use-together';
 import { useTheme } from '@/hooks/use-theme';
 import { agoLabel, useNow } from '@/lib/time';
@@ -26,7 +27,8 @@ export function RightNowCard({ lock }: { lock: LockInfo }) {
       </AppText>
       {theirs && lock.partner_mood ? (
         <View style={styles.theirs} accessible accessibilityLabel={`${partner}: ${theirs.label}`}>
-          <View style={[styles.bigBubble, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={styles.bigBubble}>
+            <Pencil seed={theirs.key} stroke={theme.border} fill={theme.surface} radius={18} />
             <Text style={styles.bigEmoji}>{theirs.emoji}</Text>
           </View>
           <View style={styles.flex}>
@@ -41,7 +43,8 @@ export function RightNowCard({ lock }: { lock: LockInfo }) {
         </View>
       ) : (
         <View style={styles.theirs}>
-          <View style={[styles.bigBubble, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={styles.bigBubble}>
+            <Pencil seed="none" stroke={theme.border} fill={theme.surface} radius={18} />
             <Text style={styles.bigEmoji}>💭</Text>
           </View>
           <AppText color="textSecondary" style={styles.flex}>
@@ -50,7 +53,11 @@ export function RightNowCard({ lock }: { lock: LockInfo }) {
         </View>
       )}
 
-      <View style={[styles.mine, { borderTopColor: theme.border }]}>
+      {/* A dashed pencil line between theirs and yours. */}
+      <View style={styles.divider}>
+        <PencilLine color={theme.border} dashed seed="right-now" />
+      </View>
+      <View style={styles.mine}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={mine ? `Change your status, now ${mine.label}` : 'Set your status'}
@@ -80,17 +87,14 @@ export function RightNowCard({ lock }: { lock: LockInfo }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   theirs: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  bigBubble: { width: 72, height: 72, borderWidth: 2, ...Wobbly.a, alignItems: 'center', justifyContent: 'center' },
+  bigBubble: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
   bigEmoji: { fontSize: 38 },
   smallEmoji: { fontSize: 22 },
   mine: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    // A dashed pencil line between theirs and yours.
-    borderTopWidth: 2,
-    borderStyle: 'dashed',
-    paddingTop: Spacing.three,
   },
+  divider: { height: 6 },
   mineButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

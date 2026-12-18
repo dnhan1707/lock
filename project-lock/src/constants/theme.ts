@@ -98,16 +98,6 @@ export const Radius = {
   pill: 999,
 } as const;
 
-/**
- * Uneven corners, so a box looks drawn by hand rather than by a ruler. Two shapes, so neighbours differ.
- * (Phones can't draw elliptical corners like the web's "255px 15px / 15px 255px", so each corner just
- * gets its own size.)
- */
-export const Wobbly = {
-  a: { borderTopLeftRadius: 22, borderTopRightRadius: 8, borderBottomRightRadius: 26, borderBottomLeftRadius: 10 },
-  b: { borderTopLeftRadius: 9, borderTopRightRadius: 24, borderBottomRightRadius: 11, borderBottomLeftRadius: 25 },
-} as const;
-
 /** A flat, offset "paper" shadow instead of a soft blur. */
 export const PaperShadow = {
   shadowOpacity: 0.14,

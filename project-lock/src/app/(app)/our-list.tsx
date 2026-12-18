@@ -6,6 +6,7 @@ import type { PlanInfo, PlanKind } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
+import { Pencil } from '@/components/ui/pencil';
 import { Screen } from '@/components/ui/screen';
 import { Sticker } from '@/components/ui/sticker';
 import { AppText, Title } from '@/components/ui/text';
@@ -102,12 +103,9 @@ function AddPlan() {
               accessibilityLabel={k.label}
               accessibilityState={{ selected }}
               onPress={() => setKind(k.key)}
-              style={[
-                styles.kind,
-                { backgroundColor: selected ? theme.accentSoft : theme.surface, borderColor: theme.border },
-                selected && styles.kindOn,
-              ]}
+              style={[styles.kind, selected && styles.kindOn]}
             >
+              <Pencil shape="round" seed={k.key} stroke={theme.border} fill={selected ? theme.accentSoft : theme.surface} />
               <Text style={styles.kindEmoji}>{k.emoji}</Text>
             </Pressable>
           );
@@ -151,8 +149,9 @@ function PlanRow({ plan, partner }: { plan: PlanInfo; partner: string }) {
         accessibilityLabel={isDone ? `Bring back ${plan.title}` : `Tick off ${plan.title}`}
         accessibilityState={{ checked: isDone }}
         onPress={() => update.mutate({ id: plan.id, body: { done: !isDone } })}
-        style={[styles.check, { borderColor: theme.border, backgroundColor: isDone ? theme.mint : theme.surface }]}
+        style={styles.check}
       >
+        <Pencil seed={plan.id} stroke={theme.border} fill={isDone ? theme.mint : theme.surface} radius={7} strokeWidth={2.5} />
         {isDone ? <Text style={[styles.checkMark, { color: theme.text }]}>✓</Text> : null}
       </Pressable>
       <Pressable accessibilityLabel={`Edit ${plan.title}`} onPress={() => setEditing(true)} style={styles.rowText}>
@@ -179,13 +178,8 @@ const styles = StyleSheet.create({
   kind: {
     width: 44,
     height: 44,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 19,
-    borderBottomRightRadius: 22,
-    borderBottomLeftRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
   },
   kindOn: { transform: [{ rotate: '-6deg' }] },
   kindEmoji: { fontSize: 20 },
@@ -195,11 +189,6 @@ const styles = StyleSheet.create({
   check: {
     width: 32,
     height: 32,
-    borderWidth: 2.5,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 10,
-    borderBottomRightRadius: 5,
-    borderBottomLeftRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -5,10 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { Pencil } from '@/components/ui/pencil';
 import { Screen } from '@/components/ui/screen';
 import { AppText, Title } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { PaperShadow, Spacing, Wobbly } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useMe } from '@/hooks/use-me';
 import { useClearMood, useSetMood } from '@/hooks/use-together';
 import { useTheme } from '@/hooks/use-theme';
@@ -91,14 +92,18 @@ function Group({
               style={({ pressed }) => [
                 styles.tile,
                 {
-                  // The current one is a yellow sticky note, stuck on crooked.
-                  backgroundColor: selected ? theme.accentSoft : theme.surface,
-                  borderColor: theme.border,
-                  shadowColor: theme.shadow,
+                  // The current one is yellow, stuck on crooked.
                   transform: [{ rotate: selected ? '-3deg' : '0deg' }, { scale: pressed ? 0.94 : 1 }],
                 },
               ]}
             >
+              <Pencil
+                seed={choice.key}
+                stroke={theme.border}
+                fill={selected ? theme.accentSoft : theme.surface}
+                shadow={theme.shadow}
+                radius={16}
+              />
               <Text style={styles.emoji}>{choice.emoji}</Text>
               <AppText variant="small" center numberOfLines={2}>
                 {choice.label}
@@ -118,13 +123,10 @@ const styles = StyleSheet.create({
   tile: {
     width: '31%',
     aspectRatio: 1,
-    ...Wobbly.b,
-    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,
     padding: Spacing.one,
-    ...PaperShadow,
   },
   emoji: { fontSize: 32 },
 });

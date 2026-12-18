@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { PaperShadow, Wobbly } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import { Pencil } from './pencil';
 
 /** A big emoji on a little sticky note, pencil-outlined: the friendly picture at the top of a screen. Decorative only. */
 export function Sticker({ emoji, size = 120, tone = 'pink' }: { emoji: string; size?: number; tone?: 'pink' | 'yellow' }) {
@@ -15,18 +16,23 @@ export function Sticker({ emoji, size = 120, tone = 'pink' }: { emoji: string; s
         {
           width: size,
           height: size,
-          backgroundColor: tone === 'pink' ? theme.tintSoft : theme.accentSoft,
-          borderColor: theme.border,
-          shadowColor: theme.shadow,
           transform: [{ rotate: '-5deg' }],
         },
       ]}
     >
+      <Pencil
+        seed={emoji}
+        stroke={theme.border}
+        fill={tone === 'pink' ? theme.tintSoft : theme.accentSoft}
+        shadow={theme.shadow}
+        radius={24}
+        double
+      />
       <Text style={{ fontSize: size * 0.5 }}>{emoji}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  blob: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', borderWidth: 2, ...Wobbly.a, ...PaperShadow },
+  blob: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
 });

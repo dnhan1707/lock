@@ -5,6 +5,8 @@ import { AvatarColors, Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { photoSource } from '@/photos/source';
 
+import { Pencil } from './pencil';
+
 type AvatarProps = {
   /** Whose initial to show when there is no photo; also picks the pastel colour. */
   name: string;
@@ -17,11 +19,11 @@ type AvatarProps = {
   badge?: string;
 };
 
-/** A hand-drawn frame with someone's photo, or their initial in a pastel picked from their name. */
+/** A hand-drawn circle around someone's photo, or their initial in a pastel picked from their name. */
 export function Avatar({ name, size = 72, photoUrl, photoLabel, badge }: AvatarProps) {
   const theme = useTheme();
   const color = AvatarColors[hash(name) % AvatarColors.length];
-  const round = { width: size, height: size, ...blob(size), borderColor: theme.border };
+  const round = { width: size, height: size, ...blob(size) };
   return (
     <View>
       {photoUrl ? (
@@ -42,6 +44,7 @@ export function Avatar({ name, size = 72, photoUrl, photoLabel, badge }: AvatarP
           <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
         </View>
       )}
+      <Pencil shape="round" seed={name} stroke={theme.border} strokeWidth={2.2} />
       {badge ? <Badge emoji={badge} size={size} /> : null}
     </View>
   );
@@ -56,9 +59,10 @@ export function HeartAvatar({ size = 72 }: { size?: number }) {
       accessibilityLabel="Locked"
       style={[
         styles.bubble,
-        { width: size, height: size, ...blob(size), borderColor: theme.border, backgroundColor: theme.tintSoft },
+        { width: size, height: size, ...blob(size), backgroundColor: theme.tintSoft, overflow: 'visible' },
       ]}
     >
+      <Pencil shape="round" seed="heart" stroke={theme.border} strokeWidth={2.2} />
       <Text style={{ fontSize: size * 0.45 }}>❤️</Text>
     </View>
   );
@@ -74,9 +78,10 @@ function Badge({ emoji, size }: { emoji: string; size: number }) {
       importantForAccessibility="no"
       style={[
         styles.badge,
-        { width: badge, height: badge, ...blob(badge), backgroundColor: theme.surface, borderColor: theme.border },
+        { width: badge, height: badge, ...blob(badge), backgroundColor: theme.surface },
       ]}
     >
+      <Pencil shape="round" seed={emoji} stroke={theme.border} />
       <Text style={{ fontSize: badge * 0.55 }}>{emoji}</Text>
     </View>
   );
@@ -99,7 +104,7 @@ function hash(text: string): number {
 }
 
 const styles = StyleSheet.create({
-  bubble: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, overflow: 'hidden' },
+  bubble: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   initial: { fontFamily: Fonts.handBold, color: '#3B3A4A' },
-  badge: { position: 'absolute', right: -2, bottom: -2, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  badge: { position: 'absolute', right: -2, bottom: -2, alignItems: 'center', justifyContent: 'center' },
 });

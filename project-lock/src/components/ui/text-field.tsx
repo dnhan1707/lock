@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { Fonts, Spacing, Wobbly } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+import { Pencil } from './pencil';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -10,7 +12,7 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   hint?: string;
 };
 
-/** A box drawn in pencil on a fresh sheet. The outline turns pink while typing, red when something is wrong. */
+/** A shaky pencil box on a fresh sheet. The outline turns pink while typing, red when something is wrong. */
 export function TextField({ label, error, hint, onFocus, onBlur, ...inputProps }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
@@ -18,21 +20,24 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...inputProps }
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={`${theme.textSecondary}99`}
-        selectionColor={theme.tint}
-        style={[styles.input, Wobbly.b, { color: theme.text, backgroundColor: theme.surface, borderColor }]}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-        {...inputProps}
-      />
+      <View>
+        <Pencil seed={label} stroke={borderColor} fill={theme.surface} radius={12} />
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={`${theme.textSecondary}99`}
+          selectionColor={theme.tint}
+          style={[styles.input, { color: theme.text }]}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          {...inputProps}
+        />
+      </View>
       {error ? (
         <Text accessibilityRole="alert" style={[styles.small, { color: theme.danger }]}>
           {error}
@@ -49,7 +54,6 @@ const styles = StyleSheet.create({
   label: { fontFamily: Fonts.heavy, fontSize: 15, marginLeft: Spacing.one },
   input: {
     minHeight: 56,
-    borderWidth: 2,
     paddingHorizontal: Spacing.three,
     fontFamily: Fonts.bold,
     fontSize: 17,
