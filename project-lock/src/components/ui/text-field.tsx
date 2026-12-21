@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,7 +26,7 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...inputProps }
           accessibilityLabel={label}
           placeholderTextColor={`${theme.textSecondary}99`}
           selectionColor={theme.tint}
-          style={[styles.input, { color: theme.text }]}
+          style={[styles.input, Platform.OS === 'web' && noFocusBox, { color: theme.text }]}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -49,10 +49,19 @@ export function TextField({ label, error, hint, onFocus, onBlur, ...inputProps }
   );
 }
 
+/**
+ * Web only: the pencil outline turning pink already shows focus, and the browser's own straight focus box
+ * would sit on top of it. ('none' isn't in React Native's types, because phones have no such box.)
+ */
+const noFocusBox = { outlineStyle: 'none' } as unknown as TextStyle;
+
 const styles = StyleSheet.create({
   field: { gap: Spacing.two },
   label: { fontFamily: Fonts.heavy, fontSize: 15, marginLeft: Spacing.one },
   input: {
+    // On the web, a positioned layer (the pencil drawing) paints over anything that isn't positioned, so
+    // without this the paper would hide the typed text.
+    position: 'relative',
     minHeight: 56,
     paddingHorizontal: Spacing.three,
     fontFamily: Fonts.bold,

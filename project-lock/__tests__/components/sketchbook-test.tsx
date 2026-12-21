@@ -3,7 +3,7 @@
  * number still read as one sentence.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { processColor, Text, View } from 'react-native';
+import { Platform, processColor, StyleSheet, Text, View } from 'react-native';
 
 import { LockedFor } from '@/components/home/locked-home';
 import { Button } from '@/components/ui/button';
@@ -181,6 +181,24 @@ describe('Button', () => {
 });
 
 describe('TextField', () => {
+  afterEach(() => jest.restoreAllMocks()); // undoes the Platform.OS swap below
+
+  it('the typed text sits above its paper, with no browser focus box over the pencil', async () => {
+    // On the web the pencil layer is positioned, and a positioned layer paints over anything that isn't:
+    // without position relative the paper hid what you typed.
+    jest.replaceProperty(Platform, 'OS', 'web');
+    await render(<TextField label="Name" />);
+    const style = StyleSheet.flatten(screen.getByLabelText('Name').props.style);
+    expect(style).toMatchObject({ position: 'relative', outlineStyle: 'none' });
+  });
+
+  it('phones get no outlineStyle (they have no focus box to hide)', async () => {
+    await render(<TextField label="Name" />);
+    const style = StyleSheet.flatten(screen.getByLabelText('Name').props.style);
+    expect(style).toMatchObject({ position: 'relative' });
+    expect(style.outlineStyle).toBeUndefined();
+  });
+
   it('the pencil box turns pink while typing and red on an error', async () => {
     const { rerender } = await render(<TextField label="Name" />);
     await drawAll();
