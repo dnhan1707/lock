@@ -65,15 +65,19 @@ export function toStoredTokens(response: TokenResponse): StoredTokens {
 
 // --- Requests -------------------------------------------------------------------------------
 
+/** A file sent as the request body itself (a photo upload), instead of JSON. */
+export type RawBody = { data: Blob; contentType: string };
+
 type RequestOptions = {
   body?: unknown;
+  raw?: RawBody;
   /** Send the access token and refresh it when expired. Default true. */
   auth?: boolean;
 };
 
 export async function api<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   const auth = options.auth ?? true;
-  const response = await send(method, path, options.body, auth ? tokens?.accessToken : undefined);
+  const response = await send(method, path, options, auth ? tokens?.accessToken : undefined);
 
   if (response.status === 401 && auth && tokens) {
     const error = await toApiError(response);
@@ -85,20 +89,22 @@ export async function api<T>(method: string, path: string, options: RequestOptio
     if (result === 'expired') {
       throw new ApiError(401, 'SESSION_EXPIRED', 'Your session expired. Log in again.');
     }
-    return parse<T>(await send(method, path, options.body, tokens?.accessToken));
+    return parse<T>(await send(method, path, options, tokens?.accessToken));
   }
   return parse<T>(response);
 }
 
-async function send(method: string, path: string, body: unknown, accessToken?: string): Promise<Response> {
+async function send(method: string, path: string, options: RequestOptions, accessToken?: string): Promise<Response> {
+  const { body, raw } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (raw) headers['Content-Type'] = raw.contentType;
+  else if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {
     return await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: raw ? raw.data : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', "Can't reach the server. Check your connection and try again.");
