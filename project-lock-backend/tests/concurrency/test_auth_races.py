@@ -9,14 +9,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.user import User
-from tests.conftest import PASSWORD, SignupFn
+from tests.conftest import CODE, PASSWORD, SignupFn
 
 
 async def test_simultaneous_signups_with_one_phone_create_one_user(
     client: httpx.AsyncClient, db: AsyncSession
 ) -> None:
+    assert (await client.post("/auth/signup/code", json={"phone": "+1 415 555 0100"})).status_code == 200
     payloads = [
-        {"phone": fmt, "password": PASSWORD, "first_name": "A", "last_name": "B"}
+        {"phone": fmt, "password": PASSWORD, "first_name": "A", "last_name": "B", "code": CODE}
         for fmt in ["+1 415 555 0100", "(415) 555-0100", "4155550100", "+14155550100", "415.555.0100"]
     ]
     responses = await asyncio.gather(*(client.post("/auth/signup", json=p) for p in payloads))

@@ -14,7 +14,8 @@ You do not need Python or PostgreSQL installed on your machine to run the backen
 ```bash
 cd project-lock-backend
 
-# 1. Create your local env file (never commit it)
+# 1. Create your local env file (never commit it), then set VERIFICATION_FIXED_CODE in it
+#    (ask the project owner for the value; see "Phone codes" below)
 cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
 
 # 2. Build and start the database, migrations, and API
@@ -42,6 +43,23 @@ Stop everything with `docker compose down`. To wipe the database volume and star
 1. `db` starts PostgreSQL 17 and waits until it is healthy.
 2. `migrate` runs `alembic upgrade head` and exits. If it fails, the API does not start.
 3. `api` starts uvicorn with `--reload`, so code changes apply without a rebuild.
+4. Inside the API, a background task removes accounts whose scheduled deletion date has passed (and forgets lookup records older than a day), every `PURGE_INTERVAL_SECONDS` (default 1 hour; `0` turns it off). To run it once by hand: `docker compose run --rm api python -m app.jobs.purge`.
+
+## Phone codes (no real SMS yet)
+
+Signup, verifying an account and "forgot password" ask for a code sent by SMS. Real SMS is not built yet: every code is the value of `VERIFICATION_FIXED_CODE` in `.env`, and nothing is sent. If it is empty, asking for a code answers `503 VERIFICATION_UNAVAILABLE`. After changing it, restart: `docker compose up -d`.
+
+The API refuses to start with `VERIFICATION_FIXED_CODE` set when `APP_ENV=production`: a fixed code would let anyone sign up with any number and reset anyone's password. Tests use their own code and ignore `.env`.
+
+## Push notifications
+
+The API sends push notifications (invite accepted, lock ended, ...) through Expo's push service, which passes them on to Apple and Google. Phones register with `PUT /me/push-token`. Nothing is sent to phones that never registered, so local development only sends anything once a development build of the app runs on a real phone.
+
+Sending happens in the background after each change is saved; a failure is logged and never fails the request. `PUSH_ENABLED=false` in `.env` turns it off. Tests never send anything: they replace the sender with a fake (`expo` fixture in `tests/conftest.py`).
+
+## Profile photos
+
+Photos are saved in `/data/photos` inside the `api` container, on a Docker volume named `photos`, so they survive restarts. `docker compose down -v` deletes them together with the database. The app gets photos through signed links that expire after about 10 minutes (`GET /photos/...`). Tests keep photos in memory (`photo_store` fixture). Before going online the folder is replaced by a storage service (planned: Cloudflare R2); see `app/services/photo_store.py`.
 
 ## Database migrations (Alembic)
 
@@ -72,6 +90,16 @@ docker compose run --rm api alembic downgrade -1  # undo the last migration
 ```
 
 Commit the migration files in `alembic/versions/` together with the model changes.
+
+## Demo accounts (trying the app by hand)
+
+```bash
+docker compose exec api python -m seeds.demo
+```
+
+Creates 10 accounts, phones (415) 555-0101 to 0110, all with password `lockdemo123`, one per case: a locked couple with photos, statuses, Our list and wishlists; a breakup the other person hasn't seen yet; a never-locked account; a couple with a pending "end together" request (photo sharing off); a pending account deletion; an open invite; an old breakup ended together. It prints which is which, with the invite and breakup links.
+
+Every run **starts over**: it removes those 10 accounts (with the real removal code) and builds them again. Run it again when statuses have faded (12 h) or links expired (24 h). Development only.
 
 ## Seeding data
 
