@@ -66,6 +66,20 @@ Points marked **(default)** were decided by Claude while the user was away; they
 - Notifications: "Bob added a plan 📝" / "Picnic at the lake", and "Bob ticked off a plan 🎉" / "Picnic at the lake".
 - **(default)** The list belongs to the lock. When the lock ends it's gone for both. Locking again later (even with the same person) starts a new, empty list.
 
+## 4. Tabs
+
+Added after the first build (2026-12-21). Three tabs along the bottom: **Home · Look up · Profile**.
+
+- **Why:** while you're locked, a big "Look someone up" button on your home sends the wrong message. Looking people up is still useful (friends, a date), so it moves to its own tab instead of disappearing.
+- **"Look up", not "Search":** you can only look someone up by their exact phone number. There is no browsing people (Version 3), and "Search" would suggest there is.
+- **Home changes with your status.**
+  - Locked: the couple card, Right now, Wishlists and Our list, and the ways to end the lock. Nothing else.
+  - Single: the invite to lock in comes first. Below it, a smaller "Check someone's status" card opens Look up.
+- **Profile** is your profile, history, photo and privacy settings, Delete account and Log out.
+- **Everything else opens over the tabs**, without the tab bar: the Right now picker, wishlists, Our list, editing a wish, reporting a photo, deleting the account, and invite and breakup links.
+- **No tabs while an older account must verify its number.** The server refuses everything else until then, so home shows only the verify screen and Log out.
+- "See what others see" on Profile switches to Look up with your own number, even if Look up was already open.
+
 ## Edge cases Version 5 must handle
 
 - Someone who isn't locked tries to use Right now or Our list, or to see a partner wishlist: refused ("You're not locked.").
@@ -83,6 +97,7 @@ Points marked **(default)** were decided by Claude while the user was away; they
 - **Right now picker:** the tiles, the note, Clear.
 - **Wishlists:** Bob's / Mine tabs, add and edit a wish (with photo), Got it, I'll get this.
 - **Our list:** the plans, add, edit, done, Done together.
+- **Tabs:** Home, Look up, Profile along the bottom; the open one marked with highlighter.
 
 ### Must-have tests
 - Right now: set, change, clear; only the tiles allowed; the partner sees it; it fades after 12 hours; notifications at most every 10 minutes; gone when the lock ends.

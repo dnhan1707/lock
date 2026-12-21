@@ -3,6 +3,7 @@
  * number still read as one sentence.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { Platform, processColor, StyleSheet, Text, View } from 'react-native';
 
 import { LockedFor } from '@/components/home/locked-home';
@@ -134,6 +135,41 @@ describe('Screen', () => {
     const wiggle = (d: unknown, y: number) =>
       (String(d).match(/-?\d+(\.\d+)?/g) ?? []).map(Number).filter((_, i) => i % 2 === 1).map((v) => Math.round((v - y) * 10));
     expect(wiggle(lines[0].d, 32)).not.toEqual(wiggle(lines[1].d, 64));
+  });
+});
+
+describe('Screen on a tab', () => {
+  const bottomEdge = () => (screen.toJSON() as unknown as { props: { edges: Record<string, string> } }).props.edges.bottom;
+
+  it("keeps clear of the phone's bottom edge on its own", async () => {
+    await render(
+      <Screen>
+        <Text>x</Text>
+      </Screen>,
+    );
+    expect(bottomEdge()).toBe('additive');
+  });
+
+  it('leaves that to the tab bar when there is one', async () => {
+    await render(
+      <BottomTabBarHeightContext.Provider value={80}>
+        <Screen>
+          <Text>x</Text>
+        </Screen>
+      </BottomTabBarHeightContext.Provider>,
+    );
+    expect(bottomEdge()).toBe('off');
+  });
+
+  it('but not when the tab bar is hidden (height 0)', async () => {
+    await render(
+      <BottomTabBarHeightContext.Provider value={0}>
+        <Screen>
+          <Text>x</Text>
+        </Screen>
+      </BottomTabBarHeightContext.Provider>,
+    );
+    expect(bottomEdge()).toBe('additive');
   });
 });
 

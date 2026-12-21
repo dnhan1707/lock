@@ -18,8 +18,8 @@ import { takePendingLink } from '@/links/pending-link';
 import { useConnectPhone } from '@/notifications/use-push';
 
 /**
- * Home: the Locked screen when locked, otherwise the Single screen with the invite flow.
- * Accounts that haven't verified their number see only "Verify your phone number" (and Log out).
+ * Home (the first tab): the Locked screen when locked, otherwise the Single screen with the invite flow.
+ * Accounts that haven't verified their number see only "Verify your phone number" (and Log out), with no tabs.
  */
 export default function HomeScreen() {
   const { signOut } = useAuth();
@@ -35,14 +35,8 @@ export default function HomeScreen() {
   }, [ready]);
   useConnectPhone(ready);
 
-  const footer = unverified ? (
-    <Button title="Log out" variant="secondary" onPress={signOut} />
-  ) : (
-    <>
-      <Button title="Look someone up" variant="secondary" onPress={() => router.push('/lookup')} />
-      <Button title="Profile" variant="secondary" onPress={() => router.push('/profile')} />
-    </>
-  );
+  // Look up and Profile are tabs now. An account that must verify its number has no tabs, so it keeps Log out here.
+  const footer = unverified ? <Button title="Log out" variant="secondary" onPress={signOut} /> : undefined;
 
   return (
     <Screen footer={footer}>

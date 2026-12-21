@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Share, StyleSheet, View } from 'react-native';
 
 import type { MeResponse, MyInvite } from '@/api/types';
@@ -45,6 +46,15 @@ export function SingleHome({ me }: { me: MeResponse }) {
           </Card>
         </>
       )}
+
+      {/* Smaller than the invite on purpose: the invite is what you came for. Look up is also a tab. */}
+      <Card>
+        <AppText variant="heading">Check someone&apos;s status</AppText>
+        <AppText color="textSecondary">
+          Type a phone number to see if they&apos;re single or locked, and how long their past locks lasted.
+        </AppText>
+        <Button title="Look someone up" variant="secondary" onPress={() => router.navigate('/lookup')} />
+      </Card>
     </View>
   );
 }

@@ -21,6 +21,18 @@ export default function LookupScreen() {
   const [searched, setSearched] = useState<string | null>(params.phone ?? null);
   const [emptyError, setEmptyError] = useState(false);
 
+  // Look up is a tab, so it may already be open when Profile sends a number: look that one up too.
+  // (Checked while rendering, React's way to follow a changing input without an extra effect.)
+  const [seenParam, setSeenParam] = useState(params.phone);
+  if (params.phone !== seenParam) {
+    setSeenParam(params.phone);
+    if (params.phone) {
+      setPhone(params.phone);
+      setSearched(params.phone);
+      setEmptyError(false);
+    }
+  }
+
   const result = useQuery({
     queryKey: ['lookup', searched],
     queryFn: () => lookupApi.lookup(searched!),

@@ -92,7 +92,8 @@ it('checks for an empty number, and shows an invalid one under the field', async
   await renderRouter(APP_DIR, { initialUrl: '/lookup' });
   await press('Search');
   expect(await screen.findByText('Enter a phone number.')).toBeOnTheScreen();
-  expect(server.keys()).toEqual([]);
+  // Nothing was looked up (the tab bar's own GET /me doesn't count).
+  expect(server.keys().filter((k) => k.startsWith('GET /users/lookup'))).toEqual([]);
 
   await type('Phone number', '123');
   await press('Search');

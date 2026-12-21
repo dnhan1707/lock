@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { useContext, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -18,8 +19,11 @@ type ScreenProps = {
 /** The frame of every screen: ruled paper, safe areas, keyboard avoidance, scrolling, and a readable max width. */
 export function Screen({ children, centered = false, footer }: ScreenProps) {
   const theme = useTheme();
+  // On a tab, the tab bar already keeps clear of the phone's bottom edge: don't leave that gap twice.
+  const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+  const edges = tabBarHeight > 0 ? (['top', 'left', 'right'] as const) : (['top', 'left', 'right', 'bottom'] as const);
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={edges} style={[styles.safe, { backgroundColor: theme.background }]}>
       <RuledPaper color={theme.rule} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView

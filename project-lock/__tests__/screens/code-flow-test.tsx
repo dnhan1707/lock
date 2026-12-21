@@ -184,7 +184,7 @@ describe('verifying an older account', () => {
     expect(await screen.findByText('Verify your phone number')).toBeOnTheScreen();
     expect(screen.getByText(/confirm that \+14155550100 is yours/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Profile' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Profile' })).toBeNull();
     expect(server.keys()).not.toContain('GET /invites/current'); // nothing else is asked while unverified
 
     await press('Send code');
@@ -195,7 +195,7 @@ describe('verifying an older account', () => {
     await type('Code', 'abc123');
     await press('Verify');
     expect(await screen.findByText('Hi, Alice')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Profile' })).toBeOnTheScreen();
   });
 
   it('waits until verified before opening a link that was waiting', async () => {

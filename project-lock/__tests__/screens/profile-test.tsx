@@ -16,13 +16,18 @@ function entry(id: string, partner: typeof BOB | null, endedBy: string | null, l
   return { relationship_id: id, partner, locked_at: lockedAt, ended_at: endedAt, ended_by: endedBy };
 }
 
+/** Tap one of the tabs along the bottom (Home, Look up, Profile). */
+async function openTab(name: string) {
+  await fireEvent.press(await screen.findByRole('tab', { name }));
+}
+
 async function press(name: string) {
   await fireEvent.press(screen.getByRole('button', { name }));
 }
 
 async function openProfile() {
   await renderRouter('src/app', { initialUrl: '/' });
-  await press('Profile');
+  await openTab('Profile');
 }
 
 beforeEach(() => seedStoredTokens({ accessToken: 'access', refreshToken: 'refresh' }));

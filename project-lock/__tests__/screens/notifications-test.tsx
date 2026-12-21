@@ -17,6 +17,11 @@ function home(overrides: Record<string, unknown> = {}) {
   });
 }
 
+/** Tap one of the tabs along the bottom (Home, Look up, Profile). */
+async function openTab(name: string) {
+  await fireEvent.press(await screen.findByRole('tab', { name }));
+}
+
 async function press(name: string) {
   await fireEvent.press(await screen.findByRole('button', { name }));
 }
@@ -68,7 +73,7 @@ it('does not show the card again after "Not now"', async () => {
   phone.dismissed = true;
   home();
   await renderRouter(APP_DIR, { initialUrl: '/' });
-  expect(await screen.findByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+  expect(await screen.findByRole('tab', { name: 'Profile' })).toBeOnTheScreen();
   await settle();
   expect(screen.queryByText(CARD)).toBeNull();
 });
@@ -87,7 +92,7 @@ it('shows no card on something that is not a real phone (web, simulator)', async
   phone.isDevice = false;
   home();
   await renderRouter(APP_DIR, { initialUrl: '/' });
-  expect(await screen.findByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+  expect(await screen.findByRole('tab', { name: 'Profile' })).toBeOnTheScreen();
   await settle();
   expect(screen.queryByText(CARD)).toBeNull();
 });
@@ -97,7 +102,7 @@ it('connects nothing on something that is not a real phone', async () => {
   phone.isDevice = false;
   const server = home();
   await renderRouter(APP_DIR, { initialUrl: '/' });
-  expect(await screen.findByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+  expect(await screen.findByRole('tab', { name: 'Profile' })).toBeOnTheScreen();
   await settle();
   expect(server.calls('PUT /me/push-token')).toHaveLength(0);
 });
@@ -126,7 +131,7 @@ it('logging out tells the backend to forget this phone', async () => {
   const server = home();
   await renderRouter(APP_DIR, { initialUrl: '/' });
   await waitFor(() => expect(server.calls('PUT /me/push-token')).toHaveLength(1));
-  await press('Profile');
+  await openTab('Profile');
   await press('Log out');
   await waitFor(() => expect(server.calls('POST /auth/logout')).toHaveLength(1));
   expect(server.calls('POST /auth/logout')[0].body).toEqual({
@@ -141,7 +146,7 @@ it('still logs out normally when the phone could not be connected', async () => 
   server.set({ 'PUT /me/push-token': 'network-error' });
   await renderRouter(APP_DIR, { initialUrl: '/' });
   await waitFor(() => expect(server.calls('PUT /me/push-token')).toHaveLength(1));
-  await press('Profile');
+  await openTab('Profile');
   await press('Log out');
   await waitFor(() => expect(server.calls('POST /auth/logout')).toHaveLength(1));
   expect(server.calls('POST /auth/logout')[0].body).toEqual({ refresh_token: 'saved-refresh' });
@@ -150,7 +155,7 @@ it('still logs out normally when the phone could not be connected', async () => 
 it('refreshes the screen at once when a notification arrives', async () => {
   const server = home();
   await renderRouter(APP_DIR, { initialUrl: '/' });
-  expect(await screen.findByRole('button', { name: 'Profile' })).toBeOnTheScreen();
+  expect(await screen.findByRole('tab', { name: 'Profile' })).toBeOnTheScreen();
   const before = server.calls('GET /me').length;
 
   await act(async () => phone.receive());

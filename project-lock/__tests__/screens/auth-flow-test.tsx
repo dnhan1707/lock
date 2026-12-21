@@ -18,6 +18,11 @@ async function type(label: string, text: string) {
   await fireEvent.changeText(screen.getByLabelText(label), text);
 }
 
+/** Tap one of the tabs along the bottom (Home, Look up, Profile). */
+async function openTab(name: string) {
+  await fireEvent.press(await screen.findByRole('tab', { name }));
+}
+
 async function press(name: string) {
   await fireEvent.press(screen.getByRole('button', { name }));
 }
@@ -199,7 +204,7 @@ describe('signed in', () => {
     });
     await openApp('/');
     await screen.findByText('Hi, Alice');
-    await press('Profile');
+    await openTab('Profile');
     await screen.findByText('Single');
     await press('Log out');
 
@@ -218,7 +223,7 @@ describe('signed in', () => {
     });
     await openApp('/');
     await screen.findByText('Hi, Alice');
-    await press('Profile');
+    await openTab('Profile');
     await screen.findByText('Single');
     await press('Log out');
     expect(await screen.findByText('I already have an account')).toBeOnTheScreen();

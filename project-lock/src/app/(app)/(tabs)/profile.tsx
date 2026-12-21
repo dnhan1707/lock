@@ -80,7 +80,7 @@ export default function ProfileScreen() {
           <Button
             title="See what others see"
             variant="ghost"
-            onPress={() => router.push({ pathname: '/lookup', params: { phone: me.data.phone } })}
+            onPress={() => router.navigate({ pathname: '/lookup', params: { phone: me.data.phone } })}
           />
         </View>
         <PhotoSettings me={me.data} />

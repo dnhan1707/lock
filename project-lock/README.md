@@ -73,7 +73,9 @@ src/
 ├── app/                  # screens (Expo Router: every file is a route)
 │   ├── _layout.tsx       # providers + which screens exist when signed in / out
 │   ├── (auth)/           # welcome, sign-in, sign-up (form, then code), forgot-password (only when signed out)
-│   ├── (app)/            # the app (only when signed in): home = Single or Locked, profile, delete-account
+│   ├── (app)/            # the app (only when signed in)
+│   │   ├── (tabs)/       # Home (Single or Locked), Look up, Profile: the three tabs
+│   │   └── …             # screens that open over the tabs: mood, wishlist, our-list, delete-account…
 │   ├── invite/[token].tsx  # opened from an invite link; works signed in or out
 │   ├── breakup/[token].tsx # opened from an "end it together" link; same idea
 │   └── +native-intent.tsx  # normalizes incoming links (projectlock://invite|breakup/<token>)
@@ -109,7 +111,8 @@ __tests__/
 - **No push yet, so the app asks.** While an invite or an "end together" request is pending, the app checks its status every 3 seconds and stops once it is answered. While locked, it re-checks `GET /me` every 3 seconds so "Alice ended your lock." appears within seconds. That message is shown once, then dismissed on the server.
 - **Share link** only exists on the device that created the invite (the server stores a hash of the token). After an app restart the waiting screen offers "Get a new link" instead.
 - **Phone codes (no real SMS yet).** Signup, "Forgot password?" and verifying an older account ask for a code. Nothing is texted: the code is the backend's `VERIFICATION_FIXED_CODE` (in the backend `.env`). Accounts made before v3 see only "Verify your phone number" on home until they enter it, because the server refuses everything else until then.
-- **Look someone up** (`(app)/lookup.tsx`): by full phone number; shows status and how long past locks lasted (`components/public-profile.tsx`, wording in `lib/duration.ts`). The number is URL-encoded, because a raw `+` in a URL means a space. "See what others see" on the profile opens it with your own number.
+- **Tabs** (`(app)/(tabs)/_layout.tsx`, bar in `ui/paper-tab-bar.tsx`): Home, Look up, Profile (versions/version5.md, "Tabs"). Every other app screen sits in the `(app)` stack above them, so it covers the tab bar. The bar hides itself while the account must verify its number. `Screen` leaves the phone's bottom gap to the tab bar when there is one.
+- **Look someone up** (`(app)/(tabs)/lookup.tsx`): by full phone number; shows status and how long past locks lasted (`components/public-profile.tsx`, wording in `lib/duration.ts`). The number is URL-encoded, because a raw `+` in a URL means a space. "See what others see" on the profile opens it with your own number; since it's a tab that may already be open, it follows a new `phone` param while rendering.
 - **The look: Sketchbook** (`src/constants/theme.ts`). Cream ruled paper (drawn by `Screen`), shaky pencil-ink outlines, a flat offset paper shadow, highlighter yellow for the main button, sticky notes with washi tape (`Card` tones, `ui/tape.tsx`). Dark mode is chalk on a dark page.
   - **Two fonts, one rule:** Caveat (handwriting) only for headings, names, short notes and stickers (`AppText` variants `display`, `title`, `heading`, `hand`); Nunito for everything people read. Long handwritten text is hard to read and breaks with large text sizes.
   - Screens use `AppText`/`Title` and the `ui/` components, so a change there reaches every screen. Both fonts are loaded in `src/app/_layout.tsx` before the splash screen hides.
